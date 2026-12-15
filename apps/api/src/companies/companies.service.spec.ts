@@ -16,6 +16,11 @@ function mockPrisma() {
       create: jest.fn(),
       update: jest.fn(),
     },
+    contact: { findMany: jest.fn(), count: jest.fn() },
+    lead: { findMany: jest.fn(), count: jest.fn() },
+    deal: { findMany: jest.fn(), count: jest.fn() },
+    task: { findMany: jest.fn(), count: jest.fn() },
+    activity: { findMany: jest.fn(), count: jest.fn() },
   };
 }
 
@@ -73,6 +78,65 @@ describe('CompaniesService', () => {
     await expect(service.findOne(rep, '00000000-0000-0000-0000-000000000001')).rejects.toBeInstanceOf(
       NotFoundException,
     );
+  });
+
+  it('scopes every Customer 360 relation to records visible to a sales rep', async () => {
+    prisma.company.findFirst.mockResolvedValue({
+      id: 'c1',
+      name: 'Acme',
+      owner: { id: 'u1', name: 'Rep', email: 'rep@nexora.local' },
+    });
+    for (const model of [prisma.contact, prisma.lead, prisma.deal, prisma.task, prisma.activity]) {
+      model.findMany.mockResolvedValue([]);
+      model.count.mockResolvedValue(0);
+    }
+
+    const result = await service.customer360(rep, 'c1', { page: 2, pageSize: 5 } as never);
+
+    expect(result.company).not.toHaveProperty('_count');
+    expect(prisma.contact.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { companyId: 'c1', archivedAt: null, ownerId: 'u1' },
+        skip: 5,
+        take: 5,
+      }),
+    );
+    expect(prisma.lead.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { companyId: 'c1', archivedAt: null, assignedToId: 'u1' },
+      }),
+    );
+    expect(prisma.deal.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { companyId: 'c1', archivedAt: null, ownerId: 'u1' },
+      }),
+    );
+
+    const taskWhere = prisma.task.findMany.mock.calls[0][0].where;
+    expect(taskWhere).toMatchObject({
+      assignedToId: 'u1',
+      OR: expect.arrayContaining([
+        { contact: { is: { companyId: 'c1', archivedAt: null, ownerId: 'u1' } } },
+        { lead: { is: { companyId: 'c1', archivedAt: null, assignedToId: 'u1' } } },
+        { deal: { is: { companyId: 'c1', archivedAt: null, ownerId: 'u1' } } },
+      ]),
+    });
+    expect(prisma.activity.findMany.mock.calls[0][0].where.OR).toEqual(
+      expect.arrayContaining([
+        { contact: { is: { companyId: 'c1', archivedAt: null, ownerId: 'u1' } } },
+        { lead: { is: { companyId: 'c1', archivedAt: null, assignedToId: 'u1' } } },
+        { deal: { is: { companyId: 'c1', archivedAt: null, ownerId: 'u1' } } },
+      ]),
+    );
+    expect(result.contacts.meta).toMatchObject({ page: 2, pageSize: 5, total: 0 });
+  });
+
+  it('does not query Customer 360 relations for an inaccessible company', async () => {
+    prisma.company.findFirst.mockResolvedValue(null);
+
+    await expect(service.customer360(rep, 'c2', {} as never)).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.contact.findMany).not.toHaveBeenCalled();
+    expect(prisma.activity.findMany).not.toHaveBeenCalled();
   });
 
   it('rejects an invalid sortBy field', async () => {

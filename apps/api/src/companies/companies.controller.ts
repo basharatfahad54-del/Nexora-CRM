@@ -13,6 +13,7 @@ import {
 import { ApiCookieAuth, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser } from '../common/current-user.decorator';
+import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { AuthUser } from '../common/interfaces/auth-user';
 import { CompaniesService } from './companies.service';
 import { CompanyQueryDto } from './dto/company-query.dto';
@@ -35,6 +36,15 @@ export class CompaniesController {
   @Post()
   async create(@CurrentUser() user: AuthUser, @Body() dto: CreateCompanyDto) {
     return { success: true, data: await this.companies.create(user, dto) };
+  }
+
+  @Get(':id/customer-360')
+  async customer360(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe({ version: '4' })) id: string,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return { success: true, data: await this.companies.customer360(user, id, query) };
   }
 
   @Get(':id')

@@ -1,30 +1,30 @@
 # Nexora CRM — Technology Stack
 
-> **Status:** Recommended stack (planned). No application code is implemented in this repository yet.  
-> Final choices are confirmed during Phase 0 and recorded as ADRs. See [`phase.md`](./phase.md) and [`ARCHITECTURE.md`](./ARCHITECTURE.md).
+> **Status:** The core application stack is implemented. Planned additions are identified separately.  
+> See [`phase.md`](./phase.md), [`ARCHITECTURE.md`](./ARCHITECTURE.md), and [`PROJECT_STATUS.md`](./PROJECT_STATUS.md).
 
 ## 1. Stack Summary
 
 | Layer | Technology | Status |
 |---|---|---|
-| Frontend | Next.js + React + TypeScript | Recommended |
-| Styling/UI | Tailwind CSS + shadcn/ui + Lucide | Recommended |
-| Forms/Validation | React Hook Form + Zod | Recommended |
-| Backend | NestJS + TypeScript | Recommended |
-| API | REST + Swagger/OpenAPI | Recommended |
-| Database | PostgreSQL | Recommended |
-| ORM | Prisma | Recommended |
-| AI | OpenAI API (backend-only) | Planned (Phase 3) |
-| Auth | Secure sessions/JWT cookies + password hashing + RBAC | Planned (Phase 1) |
-| Testing | Jest + API integration tests + Playwright | Planned |
-| Tooling | Git, GitHub, ESLint, Prettier, env vars | Recommended |
+| Frontend | Next.js 14 + React 18 + TypeScript | Implemented |
+| Styling/UI | Tailwind CSS + Lucide + Nexora design tokens | Implemented |
+| Forms/Validation | Native form handling; shared RHF/Zod patterns remain optional | Partial |
+| Backend | NestJS 10 + TypeScript | Implemented |
+| API | REST + Swagger/OpenAPI, `/v1` | Implemented |
+| Database | PostgreSQL 16 | Implemented |
+| ORM | Prisma 6 | Implemented |
+| AI | Backend provider integration and guarded endpoints | Partial |
+| Auth | JWT in httpOnly cookie, bcryptjs, RBAC | Implemented |
+| Testing | Jest unit tests; API integration and Playwright E2E planned | Partial |
+| Tooling | npm workspaces, TypeScript checks, ESLint for web | Implemented |
 
 ## 2. Frontend
 
 ### Next.js
 - **What it does:** React framework for routing, rendering, bundling, and app structure.
 - **Why selected:** Mature ecosystem, strong TypeScript support, good DX, supports scalable SaaS app structure.
-- **Where used:** `apps/web` (planned) for all workspace and auth pages.
+- **Where used:** `apps/web` for workspace and auth pages.
 - **Considerations:** Use App Router; keep server/client component boundaries clear; protect routes; avoid leaking secrets to client bundles.
 
 ### React
@@ -74,14 +74,14 @@
 ### NestJS
 - **What it does:** Structured Node.js backend framework.
 - **Why selected:** Modular architecture, DI, guards/pipes/interceptors, strong fit for modular monolith.
-- **Where used:** `apps/api` (planned) for REST API and business logic.
+- **Where used:** `apps/api` for REST API and business logic.
 - **Considerations:** Keep modules domain-focused; enforce auth/validation via guards/pipes.
 
 ### REST APIs
 - **What it does:** HTTP JSON interface between frontend and backend.
 - **Why selected:** Simple, widely understood, easy to document and test.
 - **Where used:** All client-server communication.
-- **Considerations:** Versioned (`/api/v1`), consistent errors, pagination/filtering, proper status codes.
+- **Considerations:** Versioned (`/v1`), consistent errors, pagination/filtering, proper status codes.
 
 ### Swagger / OpenAPI
 - **What it does:** API contract documentation and interactive testing UI.

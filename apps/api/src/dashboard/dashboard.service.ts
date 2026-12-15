@@ -30,10 +30,20 @@ export class DashboardService {
       ...((this.isPrivileged(user) ? {} : { assignedToId: user.id }) as Prisma.LeadWhereInput),
       ...(dateRange ? { createdAt: dateRange } : {}),
     };
-    const [totalLeads, qualifiedLeads, convertedLeads] = await Promise.all([
+    const [totalLeads, qualifiedLeads, convertedLeads, leadStatusGroups, leadSourceGroups] = await Promise.all([
       this.prisma.lead.count({ where: leadWhere }),
       this.prisma.lead.count({ where: { ...leadWhere, status: 'QUALIFIED' } }),
       this.prisma.lead.count({ where: { ...leadWhere, status: 'CONVERTED' } }),
+      this.prisma.lead.groupBy({
+        by: ['status'],
+        where: leadWhere,
+        _count: { _all: true },
+      }),
+      this.prisma.lead.groupBy({
+        by: ['source'],
+        where: leadWhere,
+        _count: { _all: true },
+      }),
     ]);
     const conversionRate = totalLeads > 0 ? Math.round((convertedLeads / totalLeads) * 1000) / 10 : 0;
 
@@ -72,6 +82,12 @@ export class DashboardService {
       qualifiedLeads,
       convertedLeads,
       conversionRate,
+      leadsByStatus: leadStatusGroups
+        .map(({ status, _count }) => ({ status, count: _count._all }))
+        .sort((a, b) => b.count - a.count),
+      leadsBySource: leadSourceGroups
+        .map(({ source, _count }) => ({ source, count: _count._all }))
+        .sort((a, b) => b.count - a.count),
       activeDeals,
       pipelineValue: pipelineAgg._sum.amount?.toNumber() ?? 0,
       wonRevenue: wonAgg._sum.amount?.toNumber() ?? 0,

@@ -16,7 +16,7 @@
 - **Status:** Accepted.
 
 ## TD-004 — Auth strategy
-- **Decision:** JWT access + refresh tokens in httpOnly cookies; passwords hashed with bcrypt (or argon2 if added); backend RBAC guards.
+- **Decision:** JWT access token in an httpOnly cookie; passwords hashed with bcryptjs; backend RBAC guards. Refresh-token flow is not implemented.
 - **Reason:** Secure, simple for SPA/Next+Nest, supports protected routes/API.
 - **Status:** Accepted for Phase 1 baseline.
 
@@ -26,7 +26,7 @@
 - **Status:** Accepted.
 
 ## TD-006 — API conventions
-- **Decision:** `/api/v1` prefix, JSON responses, global validation pipe, consistent error shape, Swagger docs.
+- **Decision:** `/v1` prefix, JSON responses, global validation pipe, consistent error shape, Swagger docs.
 - **Reason:** Required by docs; supports frontend integration.
 - **Status:** Accepted.
 

@@ -7,8 +7,8 @@
 ## 1. API Overview
 
 - **Style:** RESTful JSON API
-- **Base URL (local):** `http://localhost:4000/api/v1`
-- **Versioning:** URI-based (`/api/v1`)
+- **Base URL (local):** `http://localhost:4000/v1`
+- **Versioning:** URI-based (`/v1`)
 - **Auth:** Secure httpOnly cookie (`nexora_access`) carrying a JWT access token
 - **Content type:** `application/json`
 
@@ -77,7 +77,7 @@ Implemented scope rule (single-workspace MVP):
     "code": "VALIDATION_ERROR",
     "message": "Validation failed",
     "details": [ { "message": "email must be an email" } ],
-    "path": "/api/v1/leads",
+    "path": "/v1/leads",
     "timestamp": "2026-05-13T10:00:00.000Z"
   }
 }
@@ -144,6 +144,7 @@ Planned rate limits (tunable):
 | GET | `/companies` | List/search/filter companies | Authenticated | Implemented |
 | POST | `/companies` | Create company | Authenticated | Implemented |
 | GET | `/companies/:id` | Get company detail | Authenticated | Implemented |
+| GET | `/companies/:id/customer-360` | Get company and paginated related CRM records | Authenticated + record scope | Implemented |
 | PATCH | `/companies/:id` | Update company | Authenticated | Implemented |
 | POST | `/companies/:id/archive` | Archive company | Authenticated | Implemented |
 | POST | `/companies/:id/restore` | Restore company | Authenticated | Implemented |
@@ -154,6 +155,10 @@ Create company request:
 ```json
 { "name": "Acme Inc", "industry": "Software", "website": "https://acme.example", "phone": "+1-555-0100", "address": "1 Market St", "notes": "Key account" }
 ```
+
+Customer 360 query params: `page` (default 1), `pageSize` (default 20, max 100). Each related collection uses the same page and page size. The response includes the company profile plus independently paginated `contacts`, `leads`, `deals`, `tasks`, and `activities`, each with `data` and `meta`.
+
+The company must be visible to the requesting user. Admins and sales managers see all active related records. Sales representatives see only contacts/deals they own, leads assigned to them, and tasks assigned to them that are directly linked to the company or linked through a record in their scope. Activities are included only when directly linked to the visible company or one of those visible related records. Archived related records are excluded; response totals are permission-scoped.
 
 ### 10.4 Contacts (Implemented)
 | Method | Path | Description | Permission | Status |
@@ -230,7 +235,7 @@ Create contact request:
 ### 10.11 Dashboard (Implemented)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
-| GET | `/dashboard/summary` | Dashboard metrics for date range | `dashboard:read` | Implemented |
+| GET | `/dashboard/summary` | Permission-scoped dashboard metrics and lead status/source breakdowns | `dashboard:read` | Implemented |
 | GET | `/dashboard/pipeline` | Pipeline summary | `dashboard:read` | Implemented |
 | GET | `/dashboard/tasks` | Task summary | `dashboard:read` | Implemented |
 

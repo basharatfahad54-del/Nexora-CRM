@@ -1,8 +1,8 @@
 # Nexora CRM — Project Status
 
-**Last updated:** 2026-12-16 — Phase 1 core CRM reliability pass<br>
+**Last updated:** 2026-12-16 — Customer 360 and dashboard demo-data pass<br>
 **Current phase:** Phase 1 core CRM substantially implemented<br>
-**Overall status:** API and web typechecks pass; full-stack build passes; 16 unit tests pass; PostgreSQL runtime and seed data verified; Tasks/Activities, Dashboard, and provider-safe AI endpoints implemented
+**Overall status:** API and web typechecks and production builds pass; 19 API unit tests pass; PostgreSQL seed data, dashboard aggregations, and authenticated company Customer 360 responses verified. The new additive indexes migration is generated but not applied to the existing local database because its migration history is unbaselined.
 
 ## Implemented
 
@@ -38,7 +38,9 @@
 - [x] **Leads API implemented:** list/search/filter/sort/pagination, create, get, update, archive/restore. Status/priority/source enums, assignment, duplicate name check, ownership scoping.
 - [x] **Leads frontend UI** — `/leads` page with search, create/edit forms, archive/restore, loading/empty/error states, Tailwind-styled.
 - [x] **Deal/pipeline/stage history endpoints** — Deal CRUD, stage transitions with transactional history insertion, default pipeline with 6 stages, archive/restore.
-- [x] **Unit tests:** auth service (3), health controller (1), companies service (6), contacts service (6) — all 16 passing.
+- [x] **Unit tests:** 5 API suites, 19 tests passing, including Customer 360 scope and dashboard aggregation coverage.
+- [x] **Company Customer 360:** protected, paginated related records and activity timeline with ownership scoping; authenticated API responses verified against seeded data.
+- [x] **Dashboard charts:** lead status/source breakdowns use permission-scoped database aggregation; synthetic demo records populate charts for local development.
 
 ### Phase 1 — Core CRM MVP
 - [x] Prisma schema for core entities.
@@ -54,19 +56,19 @@
 - [x] **Leads API** with CRUD, archive/restore, status/priority/source, assignment.
 - [x] **Leads frontend UI** — `/leads` page with search, create/edit forms, archive/restore, loading/empty/error states.
 - [x] **Deal/pipeline/stage history** — Deal CRUD, stage changes with history insertion (transactional), default pipeline with 6 stages (Prospecting → Qualification → Proposal → Negotiation → Closing → Won/Lost), archive/restore.
-- [x] **Unit tests:** auth service (3), health controller (1), companies service (6), contacts service (6) — all 16 passing.
+- [x] **Unit tests:** 5 API suites, 19 tests passing, including Customer 360 scope and dashboard aggregation coverage.
 
 ### Partially Implemented
-- [ ] **Tasks and Activities** — CRUD APIs and UI not yet implemented.
-- [ ] **Dashboard metrics from DB** — dashboard shell exists; metrics queries not yet implemented.
-- [ ] **Automation** — one duplicate-safe basic automation planned.
-- [ ] **AI lead summary and editable sales email draft** — provider-independent interface planned.
+- [x] **Tasks and Activities** — CRUD APIs and UI are implemented.
+- [x] **Dashboard metrics from DB** — permission-scoped summary, pipeline, task, and lead status/source data are implemented; charts use persisted records.
+- [ ] **Automation** — a basic duplicate-safe handler exists; duplicate-event tests and broader workflow tooling remain.
+- [ ] **AI** — lead summary and editable sales email draft endpoints exist; usage controls, robust provider failure handling, and broader AI workspace features remain.
 
 ### Not Implemented
 - Lead-to-deal conversion flow.
 - Full RBAC record-level scoping beyond MVP rule for leads/deals/tasks.
-- Notifications UI and automation.
-- AI/automation/communication/marketing modules.
+- Notifications UI and a full automation studio.
+- Broader AI workspace, communication integrations, and marketing functionality.
 - E2E tests for Phase 1 demo journey.
 
 ## Local Environment
@@ -76,15 +78,16 @@
 | API `npx prisma generate` | Generated Prisma Client v6.5.0 |
 | API `npx tsc --noEmit` | Passed |
 | API `npm run build` | Passed |
-| API `npm test` | **4 suites, 16 tests passed** |
+| API `npm test` | **5 suites, 19 tests passed** |
 | Web `npx tsc --noEmit` | Passed |
 | Web `npm run lint` | Passed |
-| Web `npm run build` | Passed (routes `/`, `/login`, `/dashboard`, `/companies`, `/contacts`, `/leads`) |
+| Root `npm run build` | Passed (`nest build` and optimized `next build`; includes `/companies/[id]`) |
 | API runtime `npm start` + `GET /health` | HTTP 200 |
 | `GET /api/docs` | HTTP 200 |
 | PostgreSQL 16 runtime | Running; database `nexora_crm` created; seed data populated |
 | `prisma db push` | Synced schema to DB |
-| `npm run prisma:seed` | Populated admin/rep/company/contact/lead data |
+| `npm run prisma:seed` | Passed twice; deterministic synthetic companies, contacts, leads, deals, tasks, and activities verified |
+| Authenticated Customer 360 and dashboard API checks | Passed; related-record scope and database-backed lead breakdowns returned expected seeded results |
 
 ## Credentials / External Dependencies
 - Local Postgres 16 running (confirmed port 5432 listener).
@@ -95,10 +98,10 @@
 - npm workspace installs are fragile in this environment because the root workspace + npm 11 arborist reports `Invalid Version` when adding packages from workspace subdirectories. Workaround used: temporarily rename root `package.json` during sub-app installs.
 - API lint script is currently `tsc --noEmit` because `@typescript-eslint` tooling was not reliably installable; web lint remains ESLint.
 - bcryptjs was installed manually (via `npm pack` + tar) because `npm install` of the package itself failed with `Invalid Version`.
+- The existing local database was synced with `prisma db push` and does not have a usable baseline for the checked-in initial migration. The additive Customer 360 indexes migration is generated but was not applied; do not run `prisma migrate dev` or reset against this database until its history is safely baselined.
 
 ## Next Actions
-1. **Implement Tasks/Activities** — CRUD, due dates, priorities, complete/cancel, activity types (NOTE/CALL/MEETING/EMAIL/TASK), links to records.
-2. **Add DB-backed Dashboard metrics** — `/dashboard/summary`, `/dashboard/pipeline`, `/dashboard/tasks` with date range filter, permission-scoped.
-3. **Add one duplicate-safe basic automation** — e.g., qualified lead → follow-up task with idempotency guard.
-4. **Add AI lead summary / editable email draft** — provider-independent interface; no external credentials wired.
-5. Commit and push new work to GitHub.
+1. Safely baseline the existing local database migration history before applying the pending additive indexes migration.
+2. Add API integration and end-to-end coverage for the Phase 1 demo journey and record-level authorization boundaries.
+3. Add tests for duplicate-event safety in the existing basic automation.
+4. Add AI rate limits, usage logging, error/timeout handling, and mocked provider tests.

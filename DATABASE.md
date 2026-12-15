@@ -1,8 +1,8 @@
 # Nexora CRM — Database Documentation
 
-> **Status:** Planned data model (no database/schema/migrations implemented yet).  
-> **Current implementation:** none. This document defines the Phase 1 target schema and future extensions.  
-> **DB:** PostgreSQL | **ORM:** Prisma | **Source of truth (planned):** `prisma/schema.prisma`
+> **Status:** Core schema and Prisma migrations are implemented; advanced enterprise entities remain planned.  
+> **Source of truth:** [`apps/api/prisma/schema.prisma`](./apps/api/prisma/schema.prisma)  
+> **DB:** PostgreSQL 16 | **ORM:** Prisma 6
 
 ## 1. Database Overview
 
@@ -53,6 +53,7 @@ Nexora CRM uses PostgreSQL as the relational system of record. The data model su
 Add indexes for:
 - Foreign keys (`owner_id`, `assigned_to_id`, `company_id`, `deal_id`, etc.)
 - Filter/sort fields (`status`, `stage_id`, `created_at`, `due_at`, `archived_at`)
+- Customer 360 relation queries (company/archive/created timestamp, activity relation/occurred timestamp, task relation IDs)
 - Search fields (email/name via appropriate index type; start with btree + `lower()` where needed)
 - Unique business constraints (user email)
 
@@ -92,15 +93,15 @@ Use DB transactions for:
 
 ## 10. Seeding Strategy
 
-Development/test seed only (synthetic):
-- 1 admin, 1 manager, 2 reps
-- sample companies/contacts/leads
-- one default pipeline with Phase 1 stages
-- sample deals/tasks/activities/notifications
+The development seed uses deterministic IDs and synthetic `.example` contact data for repeatable local runs:
+- Development admin and sales representative
+- Three sample companies with linked contacts and leads
+- A default pipeline, sample deals, tasks, and activity history
+- Production execution is refused by the seed script
 
 No real personal data. No production secrets.
 
-## 11. Core Entity Relationship Diagram (Phase 1 Planned)
+## 11. Core Entity Relationship Diagram (Phase 1)
 
 ```mermaid
 erDiagram

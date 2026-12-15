@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { PaginationQueryDto } from '../common/dto/pagination-query.dto';
 import { AuthUser } from '../common/interfaces/auth-user';
 import { ownershipWhere, paginated } from '../common/scope';
 import { PrismaService } from '../prisma/prisma.service';
@@ -17,6 +18,72 @@ const COMPANY_INCLUDE = {
   owner: { select: { id: true, name: true, email: true } },
   _count: { select: { contacts: true, leads: true, deals: true } },
 } satisfies Prisma.CompanyInclude;
+
+const CUSTOMER_360_COMPANY_SELECT = {
+  id: true,
+  name: true,
+  website: true,
+  industry: true,
+  phone: true,
+  address: true,
+  notes: true,
+  createdAt: true,
+  updatedAt: true,
+  archivedAt: true,
+  owner: { select: { id: true, name: true, email: true } },
+} satisfies Prisma.CompanySelect;
+
+const CUSTOMER_360_CONTACT_SELECT = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  email: true,
+  phone: true,
+  jobTitle: true,
+  createdAt: true,
+  owner: { select: { id: true, name: true } },
+} satisfies Prisma.ContactSelect;
+
+const CUSTOMER_360_LEAD_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  status: true,
+  priority: true,
+  createdAt: true,
+  assignedTo: { select: { id: true, name: true } },
+} satisfies Prisma.LeadSelect;
+
+const CUSTOMER_360_DEAL_SELECT = {
+  id: true,
+  title: true,
+  amount: true,
+  currencyCode: true,
+  status: true,
+  expectedCloseDate: true,
+  createdAt: true,
+  stage: { select: { id: true, name: true, position: true } },
+  owner: { select: { id: true, name: true } },
+} satisfies Prisma.DealSelect;
+
+const CUSTOMER_360_TASK_SELECT = {
+  id: true,
+  title: true,
+  description: true,
+  dueAt: true,
+  status: true,
+  createdAt: true,
+  assignedTo: { select: { id: true, name: true } },
+} satisfies Prisma.TaskSelect;
+
+const CUSTOMER_360_ACTIVITY_SELECT = {
+  id: true,
+  type: true,
+  subject: true,
+  body: true,
+  occurredAt: true,
+  actor: { select: { id: true, name: true } },
+} satisfies Prisma.ActivitySelect;
 
 @Injectable()
 export class CompaniesService {
@@ -111,6 +178,154 @@ export class CompaniesService {
     const company = await this.findScoped(user, id);
     if (!company) throw new NotFoundException('Company not found');
     return company;
+  }
+
+  async customer360(user: AuthUser, id: string, query: PaginationQueryDto) {
+    const page = query.page ?? 1;
+    const pageSize = query.pageSize ?? 20;
+    const skip = (page - 1) * pageSize;
+    const isSalesRep = user.role === 'SALES_REP';
+
+    const company = await this.prisma.company.findFirst({
+      where: { id, ...this.scope(user) },
+      select: CUSTOMER_360_COMPANY_SELECT,
+    });
+    if (!company) throw new NotFoundException('Company not found');
+
+    const contactWhere: Prisma.ContactWhereInput = {
+      companyId: id,
+      archivedAt: null,
+      ...(isSalesRep ? { ownerId: user.id } : {}),
+    };
+    const leadWhere: Prisma.LeadWhereInput = {
+      companyId: id,
+      archivedAt: null,
+      ...(isSalesRep ? { assignedToId: user.id } : {}),
+    };
+    const dealWhere: Prisma.DealWhereInput = {
+      companyId: id,
+      archivedAt: null,
+      ...(isSalesRep ? { ownerId: user.id } : {}),
+    };
+    const taskWhere: Prisma.TaskWhereInput = {
+      archivedAt: null,
+      ...(isSalesRep ? { assignedToId: user.id } : {}),
+      OR: [
+        { companyId: id },
+        {
+          contact: {
+            is: {
+              companyId: id,
+              archivedAt: null,
+              ...(isSalesRep ? { ownerId: user.id } : {}),
+            },
+          },
+        },
+        {
+          lead: {
+            is: {
+              companyId: id,
+              archivedAt: null,
+              ...(isSalesRep ? { assignedToId: user.id } : {}),
+            },
+          },
+        },
+        {
+          deal: {
+            is: {
+              companyId: id,
+              archivedAt: null,
+              ...(isSalesRep ? { ownerId: user.id } : {}),
+            },
+          },
+        },
+      ],
+    };
+    const activityWhere: Prisma.ActivityWhereInput = {
+      OR: [
+        { companyId: id },
+        {
+          contact: {
+            is: {
+              companyId: id,
+              archivedAt: null,
+              ...(isSalesRep ? { ownerId: user.id } : {}),
+            },
+          },
+        },
+        {
+          lead: {
+            is: {
+              companyId: id,
+              archivedAt: null,
+              ...(isSalesRep ? { assignedToId: user.id } : {}),
+            },
+          },
+        },
+        {
+          deal: {
+            is: {
+              companyId: id,
+              archivedAt: null,
+              ...(isSalesRep ? { ownerId: user.id } : {}),
+            },
+          },
+        },
+      ],
+    };
+
+    const [contacts, contactTotal, leads, leadTotal, deals, dealTotal, tasks, taskTotal, activities, activityTotal] =
+      await Promise.all([
+        this.prisma.contact.findMany({
+          where: contactWhere,
+          orderBy: { createdAt: 'desc' },
+          skip,
+          take: pageSize,
+          select: CUSTOMER_360_CONTACT_SELECT,
+        }),
+        this.prisma.contact.count({ where: contactWhere }),
+        this.prisma.lead.findMany({
+          where: leadWhere,
+          orderBy: { createdAt: 'desc' },
+          skip,
+          take: pageSize,
+          select: CUSTOMER_360_LEAD_SELECT,
+        }),
+        this.prisma.lead.count({ where: leadWhere }),
+        this.prisma.deal.findMany({
+          where: dealWhere,
+          orderBy: { createdAt: 'desc' },
+          skip,
+          take: pageSize,
+          select: CUSTOMER_360_DEAL_SELECT,
+        }),
+        this.prisma.deal.count({ where: dealWhere }),
+        this.prisma.task.findMany({
+          where: taskWhere,
+          orderBy: { createdAt: 'desc' },
+          skip,
+          take: pageSize,
+          select: CUSTOMER_360_TASK_SELECT,
+        }),
+        this.prisma.task.count({ where: taskWhere }),
+        this.prisma.activity.findMany({
+          where: activityWhere,
+          orderBy: { occurredAt: 'desc' },
+          skip,
+          take: pageSize,
+          select: CUSTOMER_360_ACTIVITY_SELECT,
+        }),
+        this.prisma.activity.count({ where: activityWhere }),
+      ]);
+
+    return {
+      company,
+      contacts: paginated(contacts, contactTotal, page, pageSize),
+      leads: paginated(leads, leadTotal, page, pageSize),
+      deals: paginated(deals, dealTotal, page, pageSize),
+      tasks: paginated(tasks, taskTotal, page, pageSize),
+      activities: paginated(activities, activityTotal, page, pageSize),
+    };
   }
 
   async create(user: AuthUser, dto: CreateCompanyDto) {

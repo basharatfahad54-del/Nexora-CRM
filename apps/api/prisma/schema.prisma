@@ -101,8 +101,8 @@ model Company {
   tasks    Task[]
   activities Activity[]
 
-  @@index([ownerId])
   @@index([name])
+  @@index([ownerId, archivedAt])
   @@map("companies")
 }
 
@@ -126,7 +126,7 @@ model Contact {
   tasks      Task[]
   activities Activity[]
 
-  @@index([companyId])
+  @@index([companyId, archivedAt, createdAt])
   @@index([ownerId])
   @@index([email])
   @@map("contacts")
@@ -155,6 +155,7 @@ model Lead {
   activities Activity[]
 
   @@index([assignedToId])
+  @@index([companyId, archivedAt, createdAt])
   @@index([status])
   @@index([priority])
   @@index([source])
@@ -226,6 +227,7 @@ model Deal {
   @@index([ownerId])
   @@index([stageId])
   @@index([pipelineId])
+  @@index([companyId, archivedAt, createdAt])
   @@index([status])
   @@index([expectedCloseDate])
   @@map("deals")
@@ -274,6 +276,10 @@ model Task {
   @@index([assignedToId])
   @@index([status])
   @@index([dueAt])
+  @@index([companyId, archivedAt, createdAt])
+  @@index([leadId])
+  @@index([contactId])
+  @@index([dealId])
   @@map("tasks")
 }
 
@@ -297,6 +303,8 @@ model Activity {
   deal    Deal?    @relation(fields: [dealId], references: [id])
 
   @@index([leadId, occurredAt])
+  @@index([contactId, occurredAt])
+  @@index([companyId, occurredAt])
   @@index([dealId, occurredAt])
   @@map("activities")
 }

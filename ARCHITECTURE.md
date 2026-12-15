@@ -1,12 +1,12 @@
 # Nexora CRM — System Architecture
 
-> **Status:** Planned architecture baseline (no application code implemented yet).  
-> **Current repo state:** documentation only (`phase.md` + docs).  
+> **Status:** Implemented modular-monolith baseline with future extensions documented below.  
+> **Current repo state:** runnable Next.js web app, NestJS API, PostgreSQL/Prisma schema, migrations, and tests.  
 > **Style:** Modular monolith first. No microservices unless justified by real scale/operational needs.
 
 ## 1. Architecture Overview
 
-Nexora CRM will be a web-based SaaS application with:
+Nexora CRM is a web-based application with:
 - **Frontend:** Next.js (TypeScript) for the CRM workspace UI.
 - **Backend:** NestJS (TypeScript) modular monolith exposing versioned REST APIs.
 - **Database:** PostgreSQL accessed via Prisma.
@@ -20,7 +20,7 @@ The system is designed for clear domain boundaries, secure server-side authoriza
 ```mermaid
 flowchart LR
     U[User Browser] -->|HTTPS| WEB[Next.js Web App\napps/web]
-    WEB -->|REST /api/v1\nJSON + Cookies/Auth| API[NestJS API\napps/api]
+    WEB -->|REST /v1\nJSON + Cookies/Auth| API[NestJS API\napps/api]
 
     subgraph BACKEND[Modular Monolith Backend]
       AUTH[Auth Module]
@@ -162,11 +162,11 @@ See [`DATABASE.md`](./DATABASE.md) for entity details and ERD.
 
 ## 6. Authentication Architecture
 
-### Recommended baseline (Phase 0 ADR to finalize)
-- Backend-issued auth tokens (access + refresh) stored in **httpOnly, secure cookies**; or equivalent secure server-side session.
-- Passwords hashed with modern algorithm (Argon2id preferred or bcrypt with strong cost).
-- Short-lived access token, rotated refresh token.
-- Deactivated users denied.
+### Implemented baseline
+- Backend-issued JWT access token in an httpOnly cookie.
+- Passwords hashed with bcryptjs.
+- Access-token lifetime configured by `AUTH_ACCESS_TOKEN_TTL` (defaults to one day).
+- Deactivated users are denied; refresh-token and password-reset flows remain future work.
 
 ```mermaid
 sequenceDiagram
@@ -176,13 +176,13 @@ sequenceDiagram
     participant D as PostgreSQL
 
     U->>W: Submit login form
-    W->>A: POST /api/v1/auth/login (email, password)
+    W->>A: POST /v1/auth/login (email, password)
     A->>D: Find active user by email
     D-->>A: User + password hash
     A->>A: Verify password hash
     alt Valid credentials
-        A->>A: Issue access + refresh tokens
-        A-->>W: Set httpOnly cookies + user profile
+        A->>A: Issue access token
+        A-->>W: Set httpOnly cookie + user profile
         W-->>U: Redirect to dashboard
     else Invalid/deactivated
         A-->>W: 401/403 error (safe message)
@@ -206,8 +206,8 @@ sequenceDiagram
 ## 8. API Communication
 
 - **Protocol:** HTTPS JSON REST.
-- **Base path:** `/api/v1`.
-- **Docs:** Swagger/OpenAPI (`/api/docs` planned).
+- **Base path:** `/v1`.
+- **Docs:** Swagger/OpenAPI at `/api/docs`.
 - **Conventions:** plural resources, server-side pagination/filter/sort, consistent errors.
 - **Auth transport:** httpOnly cookies (recommended) with CSRF protections as required by chosen strategy.
 - **Versioning:** URI version (`v1`) for breaking changes.
@@ -227,7 +227,7 @@ sequenceDiagram
     participant OAI as OpenAI API
 
     U->>W: Click "Generate Lead Summary"
-    W->>API: POST /api/v1/ai/leads/:id/summary
+    W->>API: POST /v1/ai/leads/:id/summary
     API->>API: Auth + permission + record-scope check
     API->>CRM: Load minimum required lead context
     CRM-->>API: Lead + permitted notes/activities

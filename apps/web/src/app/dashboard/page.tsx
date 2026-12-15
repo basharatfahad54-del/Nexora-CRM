@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Target, Handshake, TrendingUp, DollarSign, Clock, CheckSquare, Plus, Activity, CalendarDays, Mail, Phone, Sparkles } from 'lucide-react';
 import { apiFetch, formatCurrency, formatDate, relativeTime, initials } from '@/lib/api';
 
-type Summary = { totalLeads: number; qualifiedLeads: number; convertedLeads: number; conversionRate: number; activeDeals: number; pipelineValue: number; wonRevenue: number; pendingTasks: number; };
+type Summary = { totalLeads: number; qualifiedLeads: number; convertedLeads: number; conversionRate: number; leadsByStatus: { status: string; count: number }[]; leadsBySource: { source: string; count: number }[]; activeDeals: number; pipelineValue: number; wonRevenue: number; pendingTasks: number; };
 type PipelineData = { pipeline: { id: string; name: string } | null; stages: { stageId: string; name: string; count: number; value: number; isWon: boolean; isLost: boolean }[] };
 type TaskSummary = { pending: number; completed: number; cancelled: number; overdue: number };
 type Lead = { id: string; name: string; companyName?: string | null; status?: string | null; createdAt: string; email?: string | null };
@@ -38,7 +38,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [live, setLive] = useState(false);
   const [error, setError] = useState('');
-  const [summary, setSummary] = useState<Summary>({ totalLeads: 0, qualifiedLeads: 0, convertedLeads: 0, conversionRate: 0, activeDeals: 0, pipelineValue: 0, wonRevenue: 0, pendingTasks: 0 });
+  const [summary, setSummary] = useState<Summary>({ totalLeads: 0, qualifiedLeads: 0, convertedLeads: 0, conversionRate: 0, leadsByStatus: [], leadsBySource: [], activeDeals: 0, pipelineValue: 0, wonRevenue: 0, pendingTasks: 0 });
   const [pipeline, setPipeline] = useState<PipelineData>({ pipeline: null, stages: [] });
   const [taskSummary, setTaskSummary] = useState<TaskSummary>({ pending: 0, completed: 0, cancelled: 0, overdue: 0 });
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -128,15 +128,34 @@ export default function DashboardPage() {
         </div>
 
         <div className="card p-5">
-          <div className="mb-4"><h2 className="text-[16px] font-semibold text-white">Lead performance</h2><p className="mt-0.5 text-[12px] text-slate-400">Selected date range</p></div>
-          <div className="grid h-48 grid-cols-2 items-center gap-4">
-            <div className="text-center"><p className="text-[32px] font-semibold text-white">{live ? summary.totalLeads : '—'}</p><p className="text-[12px] text-slate-500">Total leads</p></div>
-            <div className="text-center"><p className="text-[32px] font-semibold text-white">{live ? summary.qualifiedLeads : '—'}</p><p className="text-[12px] text-slate-500">Qualified</p></div>
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
+          <div className="mb-4"><h2 className="text-[16px] font-semibold text-white">Lead performance</h2><p className="mt-0.5 text-[12px] text-slate-400">Status and source breakdown</p></div>
+          <div className="mb-4 grid grid-cols-2 gap-3 border-b border-white/10 pb-4">
+            <div><p className="text-[11px] text-slate-500">Total leads</p><p className="mt-1 text-[18px] font-semibold text-white">{live ? summary.totalLeads : '—'}</p></div>
             <div><p className="text-[11px] text-slate-500">Conversion rate</p><p className="mt-1 text-[18px] font-semibold text-white">{live ? `${summary.conversionRate}%` : '—'}</p></div>
-            <div><p className="text-[11px] text-slate-500">Qualified leads</p><p className="mt-1 text-[18px] font-semibold text-white">{live ? summary.qualifiedLeads : '—'}</p></div>
           </div>
+          {!live ? <p className="py-4 text-center text-[12px] text-slate-500">Lead breakdown is unavailable.</p> : summary.totalLeads === 0 ? <p className="py-4 text-center text-[12px] text-slate-500">No leads to chart yet.</p> : (
+            <div className="space-y-4">
+              <div>
+                <h3 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-500">By status</h3>
+                <div className="space-y-2.5">
+                  {summary.leadsByStatus.map(({ status, count }) => {
+                    const colors: Record<string, string> = { NEW: 'bg-cyan-400', CONTACTED: 'bg-blue-400', QUALIFIED: 'bg-violet-400', CONVERTED: 'bg-emerald-400', LOST: 'bg-rose-400' };
+                    const width = Math.round((count / summary.totalLeads) * 100);
+                    return <div key={status} className="grid grid-cols-[78px_1fr_25px] items-center gap-2 text-[11px]"><span className="truncate capitalize text-slate-400">{status.toLowerCase()}</span><div className="h-1.5 rounded-full bg-white/[0.06]" role="img" aria-label={`${status.toLowerCase()}: ${count} leads`}><div className={`h-1.5 rounded-full ${colors[status] || 'bg-slate-400'}`} style={{ width: `${width}%` }} /></div><span className="text-right tabular-nums text-slate-300">{count}</span></div>;
+                  })}
+                </div>
+              </div>
+              <div className="border-t border-white/[0.06] pt-3">
+                <h3 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-500">By source</h3>
+                <div className="space-y-2">
+                  {summary.leadsBySource.map(({ source, count }) => {
+                    const width = Math.round((count / summary.totalLeads) * 100);
+                    return <div key={source} className="grid grid-cols-[78px_1fr_25px] items-center gap-2 text-[11px]"><span className="truncate capitalize text-slate-400">{source.toLowerCase().replace(/_/g, ' ')}</span><div className="h-1.5 rounded-full bg-white/[0.06]" role="img" aria-label={`${source.toLowerCase().replace(/_/g, ' ')}: ${count} leads`}><div className="h-1.5 rounded-full bg-gradient-to-r from-blue-400 to-cyan-400" style={{ width: `${width}%` }} /></div><span className="text-right tabular-nums text-slate-300">{count}</span></div>;
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

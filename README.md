@@ -41,21 +41,21 @@ Nexora is designed to be useful before impressive: reliable core CRM workflows f
 
 | Module | Purpose | Status |
 |---|---|---|
-| Dashboard | Sales overview and key metrics | Planned |
-| Leads | Capture and qualify prospects | Planned |
-| Contacts | Manage people records | Planned |
-| Companies | Manage account/company records | Planned |
-| Deals & Pipelines | Track opportunities and stages | Planned |
-| Tasks & Activities | Follow-ups and activity history | Planned |
+| Dashboard | Sales overview, database-backed metrics, and breakdown charts | Partially implemented |
+| Leads | Capture and qualify prospects | Implemented |
+| Contacts | Manage people records | Implemented |
+| Companies | Company records and permission-scoped Customer 360 | Implemented |
+| Deals & Pipelines | Track opportunities and stage history | Partially implemented |
+| Tasks & Activities | Follow-ups, task status, and activity history | Partially implemented |
 | Calendar | Meetings/follow-up scheduling (later) | Planned |
 | Notifications | In-app alerts | Planned |
 | Reports & Analytics | Performance and pipeline reporting | Planned |
-| Nexora AI | Grounded AI assistance | Planned |
-| Automation Studio | Workflow automation | Planned |
+| Nexora AI | Grounded AI assistance | Partially implemented |
+| Automation Studio | Workflow automation | Partially implemented |
 | Communication Hub | Email/WhatsApp/call/meeting context | Planned |
 | Marketing | Campaigns and lifecycle | Planned |
 | Customer Support | Tickets and customer issues | Planned |
-| Team Management | Users, roles, assignments | Planned |
+| Team Management | Users, roles, assignments | Partially implemented |
 | Settings | Workspace/profile/settings | Planned |
 | Integrations | Third-party apps, API, webhooks | Planned |
 
@@ -69,15 +69,12 @@ Nexora learns from established products but must keep original UX, branding, and
 - **Attio:** modern, flexible data workspace clarity.
 - **Freshsales:** AI-assisted sales workflows.
 
-## Technology Stack (Recommended / Planned)
-
-> The stack below is the recommended baseline from `phase.md` and project standards. It will be finalized during Phase 0 and recorded in ADRs.
+## Technology Stack
 
 ### Frontend
-- Next.js (React, TypeScript)
+- Next.js 14 App Router (React 18, TypeScript)
 - Tailwind CSS
-- shadcn/ui + Lucide icons
-- React Hook Form + Zod
+- Lucide icons and Nexora design tokens
 
 ### Backend
 - NestJS (TypeScript)
@@ -95,11 +92,11 @@ Nexora learns from established products but must keep original UX, branding, and
 - Playwright (E2E, where appropriate)
 - ESLint + Prettier
 
-See [`TECH_STACK.md`](./TECH_STACK.md) for details.
+See [`TECH_STACK.md`](./TECH_STACK.md) for implementation details and planned additions.
 
 ## Project Structure
 
-### Current structure (actual)
+### Current structure
 ```text
 Nexora CRM/
 ├── AGENTS.md
@@ -111,82 +108,43 @@ Nexora CRM/
 ├── TASKS.md
 ├── TECH_STACK.md
 ├── phase.md
-├── .env.example
-└── .gitignore
-```
-
-### Planned structure (after Phase 0 scaffolding)
-```text
-Nexora CRM/
 ├── apps/
-│   ├── web/                 # Next.js frontend
-│   └── api/                 # NestJS backend
-├── packages/                # Optional shared packages (types/config/ui) when needed
-├── prisma/                  # Prisma schema/migrations/seed (location finalized in Phase 0)
-├── docs/                    # Optional supplementary docs/ADRs
-├── .github/workflows/       # CI
-├── phase.md
-├── AGENTS.md
-├── README.md
-├── PRD.md
-├── ARCHITECTURE.md
-├── TECH_STACK.md
-├── DATABASE.md
-├── API_DOCUMENTATION.md
-├── TASKS.md
-├── .env.example
-└── .gitignore
+│   ├── api/                 # NestJS API and Prisma schema/migrations/seed
+│   └── web/                 # Next.js App Router frontend
+├── docker-compose.yml       # Local PostgreSQL
+├── package.json             # npm workspaces and root commands
+└── .env.example             # Safe local configuration template
 ```
 
 ## Installation Requirements
 
-### Current (documentation-only repository)
-- A Markdown viewer/editor (VS Code recommended)
-- Git (optional, for version control)
-
-### Planned (once application is scaffolded)
-- Node.js LTS (version to be pinned in Phase 0)
-- npm/pnpm/yarn (package manager to be selected in Phase 0)
-- PostgreSQL (local or Docker)
+- Node.js 20 or newer and npm
+- PostgreSQL 16 locally, or Docker Desktop to run the included compose service
 - Git
 
 ## Local Development Setup
 
-### Current state
-There is no runnable application yet. To review the product baseline:
-1. Open `phase.md` for the product vision and phased roadmap.
-2. Open `AGENTS.md` for AI/development rules and UI/UX standards.
-3. Open `PRD.md`, `ARCHITECTURE.md`, `DATABASE.md`, and `API_DOCUMENTATION.md` for the planned system design.
+1. Install packages from the repository root with `npm install`.
+2. Start local PostgreSQL with `docker compose up -d postgres`, or use an existing PostgreSQL 16 database.
+3. Copy `.env.example` to `apps/api/.env` and set a strong local `AUTH_SECRET` and a valid `DATABASE_URL`. The frontend defaults to `http://localhost:4000/v1`; set `NEXT_PUBLIC_API_BASE_URL` only when using a different API URL.
+4. Generate the Prisma client and apply migrations from the repository root:
 
-### Planned setup (after scaffolding)
-The commands below are **expected standard commands**; they will be confirmed/updated when `package.json` scripts are created.
-
-```bash
-# 1. Clone repository
-git clone <repository-url>
-cd "Nexora CRM"
-
-# 2. Install dependencies (command depends on chosen package manager)
-# npm install
-# pnpm install
-
-# 3. Configure environment files
-# Copy values from .env.example into:
-# - apps/web/.env.local
-# - apps/api/.env
-
-# 4. Start PostgreSQL (local install or Docker - to be documented)
-
-# 5. Run Prisma migrations (from API/prisma project location)
-# npx prisma migrate dev
-
-# 6. Seed development data
-# npx prisma db seed
-
-# 7. Start backend and frontend
-# npm run dev --workspace=apps/api
-# npm run dev --workspace=apps/web
+```powershell
+npm run prisma:generate
+npm run prisma:migrate
+npm run prisma:seed
 ```
+
+5. Start the API and frontend in separate terminals:
+
+```powershell
+npm run dev:api
+npm run dev:web
+```
+
+The API listens on `http://localhost:4000/v1`; Swagger is at `http://localhost:4000/api/docs`. The web app runs at `http://localhost:3000`.
+
+The development seed creates synthetic, repeatable companies, contacts, leads, deals, tasks, and activities so the dashboard charts and Customer 360 pages have data. Demo credentials are `admin@nexora.local / Admin@12345` and `rep@nexora.local / Rep@12345`; use them only in a local development database. The seed refuses to run when `NODE_ENV=production`.
 
 ## Environment Configuration
 
@@ -197,30 +155,21 @@ Use [`.env.example`](./.env.example) as the safe template.
 - Never expose `OPENAI_API_KEY` or other server secrets to the browser.
 - Use server-side secrets only for DB, auth, AI, email, and integration credentials.
 
-## Database Setup (Planned)
+## Database Setup
 
 - **Engine:** PostgreSQL
 - **ORM:** Prisma
-- **Source of truth:** `prisma/schema.prisma` (once created)
+- **Source of truth:** [`apps/api/prisma/schema.prisma`](./apps/api/prisma/schema.prisma)
 - **Migrations:** Prisma migrations committed to source control
-- **Seed data:** synthetic development/demo data only
+- **Seed data:** idempotent, synthetic development/demo data only
 
-Planned workflow (after scaffolding):
 ```bash
-# Generate Prisma client
-# npx prisma generate
-
-# Create/apply development migration
-# npx prisma migrate dev --name <migration_name>
-
-# Apply migrations in CI/production
-# npx prisma migrate deploy
-
-# Seed database
-# npx prisma db seed
+npm run prisma:generate
+npm run prisma:migrate
+npm run prisma:seed
 ```
 
-## Prisma Migrations (Planned)
+## Prisma Migrations
 
 - Create migrations for every schema change.
 - Review migration SQL before applying to shared environments.
@@ -228,61 +177,41 @@ Planned workflow (after scaffolding):
 - Use expand/contract patterns for breaking schema changes.
 - Back up data before destructive production migrations.
 
-## Database Seeding (Planned)
+## Database Seeding
 
-Seed data should include only synthetic records for local development/testing:
-- Admin user
-- Sales manager / sales representative users
-- Sample companies, contacts, leads
-- Sample pipelines/stages/deals
-- Sample tasks/activities
+The seed creates development accounts, a default pipeline, and deterministic sample CRM records. Re-running it does not create duplicate demo records. It is intentionally blocked in production.
 
 No real customer data. No real credentials.
 
-## Frontend Commands (Planned)
-
-These commands do not exist yet. After scaffolding (`apps/web/package.json`), expected commands include:
+## Frontend Commands
 
 ```bash
-# npm run dev          # Start Next.js dev server
-# npm run build        # Production build
-# npm run start        # Start production server
-# npm run lint         # Lint frontend
-# npm run typecheck    # TypeScript checks
-# npm run test         # Frontend tests (when configured)
+npm run dev:web
+npm run build:web
+npm run typecheck --workspace=apps/web
+npm run lint --workspace=apps/web
 ```
 
-## Backend Commands (Planned)
-
-These commands do not exist yet. After scaffolding (`apps/api/package.json`), expected commands include:
+## Backend Commands
 
 ```bash
-# npm run start:dev    # Start NestJS in watch mode
-# npm run build        # Build backend
-# npm run start        # Start built backend
-# npm run lint         # Lint backend
-# npm run typecheck    # TypeScript checks
-# npm run test         # Unit tests
-# npm run test:integration # API integration tests (when configured)
+npm run dev:api
+npm run build:api
+npm run typecheck --workspace=apps/api
+npm run test:api
 ```
 
 ## Testing Instructions
 
-### Current state
-No automated tests exist yet (no application code).
-
-### Planned testing
-- **Unit tests:** Jest for business rules/services/utilities.
-- **API integration tests:** endpoint validation, auth, RBAC, DB behavior.
-- **E2E tests:** Playwright for critical workflows (e.g., Phase 1 demo journey).
-- **Quality checks:** lint, typecheck, formatting.
-
-When tests are added, this section will be updated with exact commands that match the repository.
+- API unit tests use Jest: `npm run test:api`.
+- TypeScript checks: `npm run typecheck`.
+- Production builds: `npm run build`.
+- API integration and Playwright E2E coverage are still in progress.
 
 ## API Documentation
 
-- Planned API design: [`API_DOCUMENTATION.md`](./API_DOCUMENTATION.md)
-- Planned runtime API docs (when backend exists): Swagger/OpenAPI at `/api/docs` (or configured path).
+- API contracts: [`API_DOCUMENTATION.md`](./API_DOCUMENTATION.md)
+- Runtime Swagger/OpenAPI: `http://localhost:4000/api/docs`.
 - Rule: implemented endpoints must be documented in Swagger and reflected in `API_DOCUMENTATION.md`.
 
 ## Development Phases
@@ -324,7 +253,7 @@ The roadmap is defined in [`phase.md`](./phase.md) and tracked in [`TASKS.md`](.
 
 ## Future Roadmap
 
-See [`phase.md`](./phase.md) for the full roadmap and acceptance criteria. Near-term priority is **Phase 0 (foundation)** followed by **Phase 1 (Core CRM Engine)**.
+See [`phase.md`](./phase.md) and [`TASKS.md`](./TASKS.md) for the roadmap. Phase 1 is in progress; Customer 360 is implemented for company accounts, while its broader milestone acceptance criteria remain open.
 
 ## Related Documents
 

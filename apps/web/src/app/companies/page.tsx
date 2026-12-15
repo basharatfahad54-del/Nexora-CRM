@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Search, Pencil, Archive, RotateCcw, X, Building2 } from 'lucide-react';
+import Link from 'next/link';
 import { apiFetch, relativeTime } from '@/lib/api';
 type Company = { id:string; name:string; website?:string|null; industry?:string|null; phone?:string|null; address?:string|null; notes?:string|null; createdAt:string; archivedAt?:string|null };
 type ListRes = { success:boolean; data: Company[]; meta?: { total:number } };
@@ -30,7 +31,7 @@ export default function CompaniesPage() {
           <div className="table-wrap"><table className="table"><thead><tr><th>Company</th><th>Industry</th><th>Website</th><th>Phone</th><th>Created</th><th className="text-right">Actions</th></tr></thead><tbody>
             {filtered.map(c => (
               <tr key={c.id} className={c.archivedAt ? 'opacity-60':''}>
-                <td><div className="flex items-center gap-3"><div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-400/10 text-blue-300 ring-1 ring-blue-400/20"><Building2 className="h-4 w-4" /></div><div className="font-medium text-white">{c.name}</div></div></td>
+                <td><div className="flex items-center gap-3"><div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-400/10 text-blue-300 ring-1 ring-blue-400/20"><Building2 className="h-4 w-4" /></div><Link className="font-medium text-white hover:text-cyan-200" href={`/companies/${c.id}`}>{c.name}</Link></div></td>
                 <td className="text-slate-300">{c.industry || '-'}</td>
                 <td className="text-slate-400">{c.website ? <a className="text-cyan-300 hover:underline" href={c.website} target="_blank" rel="noreferrer">{c.website.replace(/^https?:\/\//,'')}</a> : '-'}</td>
                 <td className="text-slate-400">{c.phone || '-'}</td>

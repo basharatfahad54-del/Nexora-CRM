@@ -1,6 +1,6 @@
 # Nexora CRM — Master Task Checklist
 
-> **Status baseline:** Foundation, auth, users, companies, contacts, and leads (API + frontend) are implemented and verified; PostgreSQL runtime active; deals API implemented; tasks/activities and dashboard in progress.
+> **Status baseline:** The application is runnable with Phase 1 CRM APIs/UI, tasks, activities, and database-backed dashboard metrics. Current work adds company Customer 360, scoped timeline data, chart breakdowns, and repeatable synthetic demo data; see `PROJECT_STATUS.md` for verified results.
 > **Rule:** Only mark a task `[x]` when implementation is verified (code + tests/checks + docs as applicable). Do not mark planned features as complete.
 
 ## Status Conventions
@@ -17,9 +17,10 @@
 | Product planning (`phase.md`) | Completed | `phase.md` exists |
 | Project documentation set | Completed | Root docs created |
 | Application scaffold (web/api) | Completed | `apps/web`, `apps/api` workspace packages |
-| Database/Prisma | Completed | PostgreSQL 16 running; schema synced; seed data populated |
-| Auth/CRM features | Partial | Auth, users, companies, contacts, leads, deals, tasks, activities, dashboard implemented |
-| Tests/CI | Partial | Unit tests pass locally (16); CI workflow added |
+| Database/Prisma | Implemented | PostgreSQL/Prisma schema and migrations; synthetic demo seed |
+| Auth/CRM features | Partial | Auth, CRM entities, task/activity APIs, scoped company Customer 360 |
+| Dashboard | Implemented | Database-backed metrics and charts, including lead status/source breakdowns with seeded local demo data |
+| Tests/CI | Partial | Jest service tests and CI workflow; integration/E2E coverage remains open |
 
 ---\
 
@@ -125,7 +126,9 @@
 - [x] **Company CRUD + archive/restore APIs** (Status: Completed, Priority: Critical)
   - [x] CRUD, archive, restore, duplicate name check, owner validation
 - [x] **Company list/detail UI** (Status: Completed, Priority: High)
-- [x] **Related records (contacts/leads/deals) display** (Status: Not Started, Priority: High)
+- [x] **Customer 360 profile, scoped related records, and activity timeline** (Status: Completed, Priority: High)
+  - [x] Paginated company, contacts, leads, deals, tasks, and activity data
+  - [x] Sales-rep scope tests and responsive company detail UI
 
 ### 1.7 Deals & Sales Pipelines
 - [x] **Pipeline/stage/deal/stage-history schema** (Status: Completed, Priority: Critical)
@@ -144,6 +147,7 @@
 ### 1.9 Dashboard & Basic Reports
 - [x] **Dashboard metrics API with date filter** (Status: Completed, Priority: Critical)
 - [x] **Dashboard UI cards/charts with loading/empty/error states** (Status: Completed, Priority: Critical)
+  - [x] Database-backed lead status/source breakdowns and synthetic local demo records
 
 ### 1.10 Basic Sales Automation
 - [x] **Select and document Phase 1 automation rule** (Status: Completed, Priority: High)
@@ -153,14 +157,16 @@
 ### 1.11 Testing
 - [x] **Unit tests for business rules** (Status: Completed, Priority: High)
   - [x] Companies/Contacts/Leads service tests (duplicates, scoping, ownership)
+  - [x] Customer 360 scope and dashboard chart aggregation tests (5 API suites, 19 tests pass)
 - [ ] **API integration tests (auth/CRUD/validation)** (Status: Not Started, Priority: Critical)
 - [ ] **Authorization tests (allow/deny)** (Status: Not Started, Priority: Critical)
 - [ ] **E2E test for Phase 1 demo journey** (Status: Not Started, Priority: High)
 
 ### 1.12 Documentation
-- [x] **Update README setup/commands to match real implementation** (Status: In Progress, Priority: High)
+- [x] **Update README setup/commands to match real implementation** (Status: Completed, Priority: High)
 - [x] **Update API/DB/ARCHITECTURE docs for implemented behavior** (Status: Completed, Priority: High)
-- [ ] **Record Phase 1 demo evidence** (Status: Not Started, Priority: Medium)
+- [x] **Record Phase 1 demo evidence** (Status: Completed, Priority: Medium)
+  - [x] Seeded-data API checks returned scoped Customer 360 records and database-backed dashboard breakdowns; API and web production build passed.
 
 ---\
 

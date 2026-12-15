@@ -34,8 +34,8 @@ Nexora should combine the usability of modern SaaS products with the depth expec
 - **Scalable architecture:** start as a modular monolith; add distributed infrastructure only when justified.
 
 ### Current repository reality (inspect before acting)
-- **Current state (verified):** this repository currently contains only `phase.md` (product planning baseline). There is no application source code, no package manifests, no database schema/migrations, no `.env`, and no Git history at the time of this documentation pass.
-- **Implication:** do not claim features are implemented. When scaffolding begins, create the planned structure documented in `README.md` and `ARCHITECTURE.md`.
+- **Current state:** this is an npm-workspaces application with a Next.js 14 frontend (`apps/web`), NestJS 10 API (`apps/api`), PostgreSQL/Prisma schema and migrations, and Jest service tests. The verified feature status is maintained in `PROJECT_STATUS.md` and `TASKS.md`.
+- **Implication:** inspect the actual modules and current status before adding features. Do not treat planned roadmap items as implemented.
 - **Primary references:** `phase.md`, `PRD.md`, `ARCHITECTURE.md`, `TECH_STACK.md`, `DATABASE.md`, `API_DOCUMENTATION.md`, `TASKS.md`.
 
 ---
@@ -160,14 +160,12 @@ The dashboard should display important information without overwhelming the user
 - Respect user permissions in all metrics.
 
 ### Color direction
-Create a distinctive Nexora visual identity (do not copy competitor palettes).
-- **Backgrounds:** white / soft neutral surfaces.
-- **Text:** deep navy/slate primary text; muted secondary text.
-- **Primary accent:** indigo/blue family for primary actions and active states.
-- **Borders:** subtle neutral borders/dividers.
-- **Status colors:** soft, accessible green/amber/red/blue for success/warning/danger/info; never rely on color alone.
-- **Shadows:** minimal and controlled.
-- **Theme:** support a coherent light theme first; keep tokens ready for a future dark theme.
+Use Nexora's established Obsidian identity:
+- **Obsidian background:** `#07090D`; **Midnight surfaces:** `#101722`.
+- **Neon cyan primary accent:** `#00E5FF`; **Electric blue:** `#3478F6`.
+- **Neon violet for AI:** `#9B6BFF`; **Ice White text:** `#E8F0FA`.
+- Keep borders and glows restrained; use accessible status colors and never rely on color alone.
+- Preserve a coherent dark theme and shared CSS/Tailwind tokens.
 
 ### UX principles
 1. Every screen has a clear purpose.
@@ -189,7 +187,7 @@ Create a distinctive Nexora visual identity (do not copy competitor palettes).
 
 ### Stack and conventions
 - **Framework:** NestJS + TypeScript.
-- **API style:** RESTful JSON APIs, versioned (`/api/v1`).
+- **API style:** RESTful JSON APIs, versioned (`/v1`).
 - **Docs:** Swagger/OpenAPI kept in sync with implemented endpoints.
 - **Validation:** DTO validation (class-validator/class-transformer or equivalent) on every input boundary.
 - **Auth:** secure server-side auth (JWT in httpOnly cookies or equivalent secure session strategy chosen in Phase 0 ADR), password hashing, RBAC.

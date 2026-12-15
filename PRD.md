@@ -1,6 +1,6 @@
 # Nexora CRM — Product Requirements Document (PRD)
 
-> **Status:** Planning baseline (no application code implemented yet)  
+> **Status:** Product requirements baseline; implementation is tracked separately in `PROJECT_STATUS.md` and `TASKS.md`.  
 > **Primary reference:** [`phase.md`](./phase.md)  
 > **Related:** [`AGENTS.md`](./AGENTS.md), [`ARCHITECTURE.md`](./ARCHITECTURE.md), [`DATABASE.md`](./DATABASE.md), [`API_DOCUMENTATION.md`](./API_DOCUMENTATION.md), [`TASKS.md`](./TASKS.md)
 
@@ -12,7 +12,7 @@
 | Product type | Modern AI-powered Customer Relationship Management SaaS |
 | Tagline | One Platform. Every Customer. Smarter Sales. |
 | Document status | Baseline PRD aligned to `phase.md` v1.0 |
-| Current implementation status | **Not implemented** (documentation/planning only) |
+| Current implementation status | **Partially implemented** — core CRM modules exist; roadmap acceptance criteria remain open |
 
 ### Vision
 Build a dependable, modern, extensible CRM that helps businesses manage the full customer lifecycle: capture prospects, qualify leads, build relationships, progress opportunities, close deals, communicate with customers, and understand business performance.
@@ -93,7 +93,7 @@ Nexora must learn from these products without copying branding, UI, or proprieta
 
 ## 5. Product Modules & Functional Requirements
 
-For each module: status is **Planned** unless noted. Acceptance criteria apply when the module is implemented.
+For each module: requirements are the target behavior; see `PROJECT_STATUS.md` for verified implementation status.
 
 ### 5.1 Dashboard
 - **Purpose:** Provide a quick, accurate overview of sales activity and priorities.
@@ -256,8 +256,8 @@ For each module: status is **Planned** unless noted. Acceptance criteria apply w
 
 | Phase | Name | Focus | Status |
 |---|---|---|---|
-| Phase 0 | Discovery and Foundation | UX/system/architecture setup, CI, docs, local run | Not Started |
-| Phase 1 | Core CRM Engine | Auth, users, leads/contacts/companies, deals, tasks, dashboard, 1 automation | Not Started |
+| Phase 0 | Discovery and Foundation | UX/system/architecture setup, CI, docs, local run | Completed |
+| Phase 1 | Core CRM Engine | Auth, users, leads/contacts/companies, deals, tasks, dashboard, 1 automation | In Progress |
 | Phase 2 | Sales Intelligence | Multi-pipeline, forecasting, scoring, imports/exports, reports | Not Started |
 | Phase 3 | Nexora AI | Grounded lead summary, email draft, AI insights | Not Started |
 | Phase 4 | Automation Studio | Workflow builder, execution history, safeguards | Not Started |
