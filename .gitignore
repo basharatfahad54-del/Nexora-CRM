@@ -1,0 +1,81 @@
+# Nexora CRM - Git ignore rules
+# Keep .env.example tracked. Never commit real secrets.
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.next/
+out/
+.vercel/
+.turbo/
+
+# Environment and secrets (keep .env.example)
+.env
+.env.*
+.env.local
+.env.development
+.env.test
+.env.production
+.env*.local
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Testing / coverage
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+blob-report/
+
+# Caches
+.cache/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+*.tsbuildinfo
+.next/cache/
+
+# Prisma
+# Keep prisma/migrations tracked. Ignore only local/generated artifacts if any.
+prisma/*.db
+prisma/*.db-journal
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE / editor
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+!.vscode/launch.example.json
+.idea/
+*.swp
+*.swo
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Misc
+*.pem
+*.key
+*.crt
+*.p12
+.npmrc.local
