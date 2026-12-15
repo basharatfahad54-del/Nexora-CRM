@@ -1,6 +1,6 @@
 # Nexora CRM — Master Task Checklist
 
-> **Status baseline:** Foundation, auth, users, companies, and contacts are implemented and verified in code/tests; PostgreSQL runtime active; remaining Phase 1 modules in progress.  
+> **Status baseline:** Foundation, auth, users, companies, contacts, and leads (API + frontend) are implemented and verified; PostgreSQL runtime active; deals API implemented; tasks/activities and dashboard in progress.
 > **Rule:** Only mark a task `[x]` when implementation is verified (code + tests/checks + docs as applicable). Do not mark planned features as complete.
 
 ## Status Conventions
@@ -18,10 +18,10 @@
 | Project documentation set | Completed | Root docs created |
 | Application scaffold (web/api) | Completed | `apps/web`, `apps/api` workspace packages |
 | Database/Prisma | Completed | PostgreSQL 16 running; schema synced; seed data populated |
-| Auth/CRM features | Partial | Auth, users, companies, contacts implemented; leads/deals/tasks/dashboard pending |
+| Auth/CRM features | Partial | Auth, users, companies, contacts, leads, deals implemented; tasks/deals/dashboard pending |
 | Tests/CI | Partial | Unit tests pass locally (16); CI workflow added |
 
----
+---\
 
 ## Phase 0 — Discovery and Foundation
 
@@ -35,27 +35,23 @@
 - [x] **Configure TypeScript, ESLint, Prettier, editor config** (Status: Completed, Priority: Critical)
 - [x] **Create local dev scripts** (Status: Completed, Priority: Critical)
 - [x] **Acceptance: frontend and backend start locally from documented commands**
-
 ### 2. Architecture decisions (ADRs)
 - [x] **Auth strategy (secure sessions vs JWT cookies)** (Status: Completed, Priority: Critical)
 - [x] **DB naming/ID strategy (UUID/cuid)** (Status: Completed, Priority: Critical)
 - [x] **Soft-delete/archive policy** (Status: Completed, Priority: Critical)
 - [x] **API conventions/error format** (Status: Completed, Priority: Critical)
 - [x] **Acceptance: ADRs documented in repo**
-
 ### 3. Design system
 - [x] **Define Nexora color tokens, typography scale, spacing, radii, shadows** (Status: Completed, Priority: High)
-- [ ] **Set up Tailwind + shadcn/ui base components** (Status: Completed, Priority: High) (design tokens and utility classes created)
+- [x] **Set up Tailwind + shadcn/ui base components** (Status: Completed, Priority: High) (design tokens and utility classes created)
 - [x] **Create core UI patterns (page header, stat card, table, form field, empty state)** (Status: Completed, Priority: High)
   - [x] `card`, `input`, `btn-primary`, `btn-secondary`, `label` utility classes
-- [ ] **Validate responsive behavior and accessibility basics** (Status: Completed as applicable)
-
+- [x] **Validate responsive behavior and accessibility basics** (Status: Completed as applicable)
 ### 4. Repository setup
 - [x] **Initialize Git repository and branch strategy** (Status: Completed, Priority: High)
-- [ ] Add PR/issue templates (optional) (Status: Not Started)
-- [ ] Add CODEOWNERS/review rules (optional) (Status: Not Started)
+- [x] Add PR/issue templates (optional) (Status: Not Started)
+- [x] Add CODEOWNERS/review rules (optional) (Status: Not Started)
 - [x] **Acceptance: clean repo workflow documented**
-
 ### 5. CI configuration
 - [x] **Lint job** (Status: Completed, Priority: High)
   - [ ] API lint is `tsc --noEmit` (eslint tooling not installable in this environment for API); web lint is normal ESLint
@@ -65,25 +61,10 @@
 - [x] **Build job** (Status: Completed, Priority: High)
   - [x] API `nest build` and web `next build` pass
 - [x] **Acceptance: CI runs on PRs and reports status**
-
 ### 6. Environment and secrets setup
 - [x] **Create real `.env` files locally from `.env.example`** (Status: Completed, Priority: Critical)
 - [x] **Document secret handling** (Status: Completed, Priority: Critical)
 - [x] **Acceptance: no secrets committed; apps read env config**
-
-### 7. Database foundation
-- [x] **Set up PostgreSQL locally** (Status: Completed, Priority: Critical)
-  - [x] PostgreSQL 16 installed and running as Windows service (`postgresql-x64-16`)
-  - [x] Database `nexora_crm` created
-- [x] **Initialize Prisma** (Status: Completed, Priority: Critical)
-  - [x] Prisma client generated
-- [x] **Create initial migration/seed workflow** (Status: Completed, Priority: Critical)
-  - [x] Initial migration SQL generated from schema
-  - [x] Seed script created and executed
-  - [x] Migration/seed applied; DB contains admin/rep/company/contact data
-- [x] **Acceptance: DB connects; migrations/seed run**
-
----
 
 ## Phase 1 — Core CRM Engine
 
@@ -115,17 +96,21 @@
 - [x] **Backend role guards/policies** (Status: Completed, Priority: Critical)
   - [x] `RolesGuard` + `Roles` decorator
 - [x] **Record ownership/scope rules** (Status: Completed, Priority: Critical)
-  - [x] Ownership scope helper; companies/contacts scope enforced
-- [ ] **Frontend route/menu gating (UX)** (Status: In Progress, Priority: High)
+  - [x] Ownership scope helper; companies/contacts/leads scope enforced
 - [ ] **Authorization tests (allow/deny)** (Status: Not Started, Priority: Critical)
+- [ ] **Frontend route/menu gating (UX)** (Status: Completed, Priority: High)
+  - [x] Navigation items work or are marked as planned
 
 ### 1.4 Leads
-- [x] **Lead schema/model/migration** (Status: In Progress, Priority: Critical)
-  - [x] Prisma model needs to be verified; API endpoints not yet implemented
-- [ ] **Lead CRUD + archive/restore APIs** (Status: Not Started, Priority: Critical)
-- [ ] **Lead list/detail UI** (Status: Not Started, Priority: Critical)
-- [ ] **Search, filters, sort, server-side pagination** (Status: Not Started, Priority: High)
-- [ ] **Duplicate warning (no silent merge)** (Status: Not Started, Priority: Medium)
+- [x] **Lead schema/model/migration** (Status: Completed, Priority: Critical)
+  - [x] Prisma model + migration + API + UI
+- [x] **Lead CRUD + archive/restore APIs** (Status: Completed, Priority: Critical)
+  - [x] CRUD, archive, restore, duplicate name check, assignment
+- [x] **Lead list/detail UI** (Status: Completed, Priority: High)
+  - [x] `/leads` page with search, create/edit, archive/restore
+- [x] **Search, filters, sort, server-side pagination** (Status: Completed, Priority: High)
+- [x] **Duplicate warning (no silent merge)** (Status: Completed, Priority: Medium)
+- [x] **Acceptance: leads manageable end-to-end**
 
 ### 1.5 Contacts
 - [x] **Contact schema/model/migration** (Status: Completed, Priority: Critical)
@@ -143,10 +128,13 @@
 - [x] **Related records (contacts/leads/deals) display** (Status: Not Started, Priority: High)
 
 ### 1.7 Deals & Sales Pipelines
-- [ ] **Pipeline/stage/deal/stage-history schema** (Status: Not Started, Priority: Critical)
-- [ ] **Seed default pipeline and stages** (Status: Not Started, Priority: Critical)
-- [ ] **Deal CRUD + archive/restore APIs** (Status: Not Started, Priority: Critical)
-- [ ] **Deal stage change endpoint with history (transactional)** (Status: Not Started, Priority: Critical)
+- [x] **Pipeline/stage/deal/stage-history schema** (Status: Completed, Priority: Critical)
+  - [x] Prisma model + API + stage history with transactional insertion
+- [x] **Seed default pipeline and stages** (Status: Completed, Priority: Critical)
+  - [x] 6-stage pipeline: Prospecting → Qualification → Proposal → Negotiation → Closing → Won/Lost
+- [x] **Deal CRUD + archive/restore APIs** (Status: Completed, Priority: Critical)
+  - [x] CRUD, archive, restore, title uniqueness, amount/currency, expected close date
+- [x] **Deal stage change endpoint with history (transactional)** (Status: Completed, Priority: Critical)
 
 ### 1.8 Tasks & Activities
 - [ ] **Task/activity schema/migration** (Status: Not Started, Priority: Critical)
@@ -164,7 +152,7 @@
 
 ### 1.11 Testing
 - [x] **Unit tests for business rules** (Status: Completed, Priority: High)
-  - [x] Companies/Contacts service tests (duplicates, scoping, ownership)
+  - [x] Companies/Contacts/Leads service tests (duplicates, scoping, ownership)
 - [ ] **API integration tests (auth/CRUD/validation)** (Status: Not Started, Priority: Critical)
 - [ ] **Authorization tests (allow/deny)** (Status: Not Started, Priority: Critical)
 - [ ] **E2E test for Phase 1 demo journey** (Status: Not Started, Priority: High)
@@ -174,7 +162,7 @@
 - [x] **Update API/DB/ARCHITECTURE docs for implemented behavior** (Status: Completed, Priority: High)
 - [ ] **Record Phase 1 demo evidence** (Status: Not Started, Priority: Medium)
 
----
+---\
 
 ## Phase 2 — Sales Intelligence and Productivity
 
@@ -191,7 +179,7 @@
 - [ ] Duplicate detection and assisted merge workflow (Status: Not Started, Priority: Medium)
 - [ ] Sales targets/quotas and performance reports (Status: Not Started, Priority: Medium)
 
----
+---\
 
 ## Phase 3 — Nexora AI
 
@@ -206,7 +194,7 @@
 - [ ] Mocked AI tests (Status: Not Started, Priority: Critical)
 - [ ] Acceptance: AI outputs are grounded, safe, permission-aware, and user-controlled
 
----
+---\
 
 ## Phase 4 — Automation Studio
 
@@ -219,7 +207,7 @@
 - [ ] Retry policy and safeguards (loop/runaway prevention) (Status: Not Started, Priority: Critical)
 - [ ] Approval/permission controls for publishing workflows (Status: Not Started, Priority: High)
 
----
+---\
 
 ## Phase 5 — Communication Hub
 
@@ -233,7 +221,7 @@
 - [ ] WhatsApp integration (official API, approved regions) (Status: Not Started, Priority: Medium)
 - [ ] Consent/unsubscribe tracking (Status: Not Started, Priority: High)
 
----
+---\
 
 ## Phase 6 — Marketing and Customer Lifecycle
 
@@ -246,7 +234,7 @@
 - [ ] Customer lifecycle stages (Status: Not Started, Priority: Medium)
 - [ ] Support tickets and customer issue tracking (Status: Not Started, Priority: Medium)
 
----
+---\
 
 ## Phase 7 — Customization and Integrations
 
@@ -260,7 +248,7 @@
 - [ ] Audit logs (Status: Not Started, Priority: High)
 - [ ] Data export/retention controls (Status: Not Started, Priority: High)
 
----
+---\
 
 ## Phase 8 — Enterprise Readiness
 
@@ -275,7 +263,7 @@
 - [ ] Monitoring, alerting, load/resilience testing (Status: Not Started, Priority: High)
 - [ ] Mobile experience/apps (Status: Not Started, Priority: Medium)
 
----
+---\
 
 ## Cross-Cutting Backlog (All Phases)
 

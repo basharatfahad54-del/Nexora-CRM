@@ -7,6 +7,9 @@ import { UsersModule } from './users/users.module';
 import { CompaniesModule } from './companies/companies.module';
 import { ContactsModule } from './contacts/contacts.module';
 import { LeadsModule } from './leads/leads.module';
+import { DealsModule } from './deals/deals.module';
+import { TasksModule } from './tasks/tasks.module';
+import { ActivitiesModule } from './activities/activities.module';
 
 @Module({
   imports: [
@@ -18,6 +21,9 @@ import { LeadsModule } from './leads/leads.module';
     CompaniesModule,
     ContactsModule,
     LeadsModule,
+    DealsModule,
+    TasksModule,
+    ActivitiesModule,
   ],
 })
 export class AppModule {}

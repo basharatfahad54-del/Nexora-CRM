@@ -1,4 +1,4 @@
-'use client';
+'use client'
 
 import { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
@@ -58,8 +58,8 @@ export default function LeadsPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<LeadFormState>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<LeadFormState>(emptyForm);
   const [assignedOptions, setAssignedOptions] = useState<{ id: string; name: string }[]>([]);
 
   const load = useCallback(async (searchQuery = '') => {
@@ -78,15 +78,7 @@ export default function LeadsPage() {
     }
   }, []);
 
-  useEffect(() => {
-    void load(search);
-  }, [search, load]);
-
   // Load assignee options for the form
-  useEffect(() => {
-    void loadAssignedOptions();
-  }, []);
-
   const loadAssignedOptions = useCallback(async () => {
     try {
       const res = await apiFetch<{ success: boolean; data: { id: string; name: string }[] }>('/auth/me');
@@ -95,6 +87,14 @@ export default function LeadsPage() {
       setAssignedOptions([]);
     }
   }, []);
+
+  useEffect(() => {
+    void loadAssignedOptions();
+  }, [loadAssignedOptions]);
+
+  useEffect(() => {
+    void load(search);
+  }, [search, load]);
 
   function startCreate() {
     setEditingId(null);

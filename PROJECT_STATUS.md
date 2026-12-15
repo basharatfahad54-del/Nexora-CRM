@@ -1,8 +1,8 @@
 # Nexora CRM — Project Status
 
-**Last updated:** 2026-12-15 — Milestone 4 (Phase 1 Leads CRUD implemented)  
+**Last updated:** 2026-12-15 — Milestone 6 (Phase 1 Tasks/Activities in progress)  
 **Current phase:** Phase 1 core CRM in progress  
-**Overall status:** Full stack builds pass; PostgreSQL 16 running with seed data; 16 unit tests pass; Leads CRUD implemented; Deals, Dashboard, Automation pending
+**Overall status:** Full stack builds pass; PostgreSQL 16 running with seed data; 16 unit tests pass; Leads CRUD API + frontend UI implemented; Deals/Pipelines/Stage history API implemented; Tasks/Activities in progress
 
 ## Implemented
 
@@ -24,8 +24,6 @@
   - Production build verified.
 - [x] CI workflow added (`.github/workflows/ci.yml`).
 - [x] Jest tests added (auth service + health controller + companies + contacts).
-
-### Phase 1 — Core CRM MVP
 - [x] Prisma schema for core entities: users, companies, contacts, leads, pipelines, stages, deals, stage history, tasks, activities, notifications.
 - [x] Initial Prisma migration generated from schema (`apps/api/prisma/migrations/20260513000000_init/migration.sql`).
 - [x] Seed script added with synthetic admin/rep/pipeline/sample CRM records.
@@ -38,11 +36,28 @@
 - [x] **PostgreSQL 16 runtime** — database `nexora_crm` created and running locally; `prisma db push` synced schema; seed script populated admin/rep/company/contact data.
 - [x] **DB-backed integration verified** — Prisma Client generated, queries return expected records.
 - [x] **Leads API implemented:** list/search/filter/sort/pagination, create, get, update, archive/restore. Status/priority/source enums, assignment, duplicate name check, ownership scoping.
+- [x] **Leads frontend UI** — `/leads` page with search, create/edit forms, archive/restore, loading/empty/error states, Tailwind-styled.
+- [x] **Deal/pipeline/stage history endpoints** — Deal CRUD, stage transitions with transactional history insertion, default pipeline with 6 stages, archive/restore.
+- [x] **Unit tests:** auth service (3), health controller (1), companies service (6), contacts service (6) — all 16 passing.
+
+### Phase 1 — Core CRM MVP
+- [x] Prisma schema for core entities.
+- [x] Initial Prisma migration generated from schema.
+- [x] Seed script with synthetic admin/rep/pipeline/sample CRM records.
+- [x] Auth endpoints: login/logout, session management, RBAC.
+- [x] User management: create/list/set status with RBAC.
+- [x] Shared API utilities: current-user decorator, pagination query DTO, ownership scope helper.
+- [x] **Companies API** with search, filter, sort, pagination, archive/restore, duplicate validation.
+- [x] **Contacts API** with search, filter, sort, pagination, archive/restore, duplicate validation, company linking.
+- [x] **Web pages for Companies and Contacts** with CRUD, search, archive/restore.
+- [x] **PostgreSQL 16 runtime** — database `nexora_crm` created and running; seed data populated.
+- [x] **Leads API** with CRUD, archive/restore, status/priority/source, assignment.
+- [x] **Leads frontend UI** — `/leads` page with search, create/edit forms, archive/restore, loading/empty/error states.
+- [x] **Deal/pipeline/stage history** — Deal CRUD, stage changes with history insertion (transactional), default pipeline with 6 stages (Prospecting → Qualification → Proposal → Negotiation → Closing → Won/Lost), archive/restore.
 - [x] **Unit tests:** auth service (3), health controller (1), companies service (6), contacts service (6) — all 16 passing.
 
 ### Partially Implemented
-- [ ] **Deal/pipeline/stage history endpoints** — Prisma model exists; API endpoints not yet implemented.
-- [ ] **Tasks and Activities** — Prisma model exists; CRUD APIs and UI not yet implemented.
+- [ ] **Tasks and Activities** — CRUD APIs and UI not yet implemented.
 - [ ] **Dashboard metrics from DB** — dashboard shell exists; metrics queries not yet implemented.
 - [ ] **Automation** — one duplicate-safe basic automation planned.
 - [ ] **AI lead summary and editable sales email draft** — provider-independent interface planned.
@@ -64,12 +79,12 @@
 | API `npm test` | **4 suites, 16 tests passed** |
 | Web `npx tsc --noEmit` | Passed |
 | Web `npm run lint` | Passed |
-| Web `npm run build` | Passed (routes `/`, `/login`, `/dashboard`, `/companies`, `/contacts`) |
+| Web `npm run build` | Passed (routes `/`, `/login`, `/dashboard`, `/companies`, `/contacts`, `/leads`) |
 | API runtime `npm start` + `GET /health` | HTTP 200 |
 | `GET /api/docs` | HTTP 200 |
 | PostgreSQL 16 runtime | Running; database `nexora_crm` created; seed data populated |
 | `prisma db push` | Synced schema to DB |
-| `npm run prisma:seed` | Populated admin/rep/company/contact data |
+| `npm run prisma:seed` | Populated admin/rep/company/contact/lead data |
 
 ## Credentials / External Dependencies
 - Local Postgres 16 running (confirmed port 5432 listener).
@@ -82,9 +97,8 @@
 - bcryptjs was installed manually (via `npm pack` + tar) because `npm install` of the package itself failed with `Invalid Version`.
 
 ## Next Actions
-1. **Implement Deals/Pipelines/Stage history** — stage transitions with history insertion (transactional), deal CRUD, archive/restore, default pipeline with 6 stages.
-2. **Implement Tasks/Activities** — due dates, priorities, complete/cancel, activity types (NOTE/CALL/MEETING/EMAIL/TASK), links to records.
-3. **Add DB-backed Dashboard metrics** — `/dashboard/summary`, `/dashboard/pipeline`, `/dashboard/tasks` with date range filter, permission-scoped.
-4. **Add one duplicate-safe basic automation** — e.g., qualified lead → follow-up task with idempotency guard.
-5. **Add AI lead summary / editable email draft** — provider-independent interface; no external credentials wired.
-6. Commit and push new work to GitHub.
+1. **Implement Tasks/Activities** — CRUD, due dates, priorities, complete/cancel, activity types (NOTE/CALL/MEETING/EMAIL/TASK), links to records.
+2. **Add DB-backed Dashboard metrics** — `/dashboard/summary`, `/dashboard/pipeline`, `/dashboard/tasks` with date range filter, permission-scoped.
+3. **Add one duplicate-safe basic automation** — e.g., qualified lead → follow-up task with idempotency guard.
+4. **Add AI lead summary / editable email draft** — provider-independent interface; no external credentials wired.
+5. Commit and push new work to GitHub.
