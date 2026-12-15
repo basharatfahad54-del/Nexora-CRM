@@ -27,7 +27,7 @@ export class ActivitiesService {
     return this.prisma.activity.findFirst({
       where: {
         id,
-        ...(user.role !== 'ADMIN' ? { actorId: user.id } : {}),
+        ...(user.role === 'SALES_REP' ? { actorId: user.id } : {}),
       },
       include: ACTIVITY_INCLUDE,
     });
@@ -39,7 +39,7 @@ export class ActivitiesService {
     const type = query.type ? (query.type as ActivityType) : undefined;
     const search = query.search?.trim();
     const where: Prisma.ActivityWhereInput = {
-      ...(user.role !== 'ADMIN' ? { actorId: user.id } : {}),
+      ...(user.role === 'SALES_REP' ? { actorId: user.id } : {}),
       ...(type ? { type } : {}),
       ...(search
         ? {

@@ -1,0 +1,147 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma, DealStatus, TaskStatus } from '@prisma/client';
+import { AuthUser } from '../common/interfaces/auth-user';
+import { ownershipWhere } from '../common/scope';
+import { PrismaService } from '../prisma/prisma.service';
+import { DashboardQueryDto } from './dto/dashboard-query.dto';
+
+@Injectable()
+export class DashboardService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private isPrivileged(user: AuthUser): boolean {
+    return user.role === 'ADMIN' || user.role === 'SALES_MANAGER';
+  }
+
+  private dateRangeFilter(from?: string, to?: string): { gte?: Date; lte?: Date } | undefined {
+    if (!from && !to) return undefined;
+    const range: { gte?: Date; lte?: Date } = {};
+    if (from) range.gte = new Date(from);
+    if (to) range.lte = new Date(to);
+    return range;
+  }
+
+  async summary(user: AuthUser, query: DashboardQueryDto) {
+    const dateRange = this.dateRangeFilter(query.from, query.to);
+
+    // Leads
+    const leadWhere: Prisma.LeadWhereInput = {
+      archivedAt: null,
+      ...((this.isPrivileged(user) ? {} : { assignedToId: user.id }) as Prisma.LeadWhereInput),
+      ...(dateRange ? { createdAt: dateRange } : {}),
+    };
+    const [totalLeads, qualifiedLeads, convertedLeads] = await Promise.all([
+      this.prisma.lead.count({ where: leadWhere }),
+      this.prisma.lead.count({ where: { ...leadWhere, status: 'QUALIFIED' } }),
+      this.prisma.lead.count({ where: { ...leadWhere, status: 'CONVERTED' } }),
+    ]);
+    const conversionRate = totalLeads > 0 ? Math.round((convertedLeads / totalLeads) * 1000) / 10 : 0;
+
+    // Deals
+    const dealWhereBase: Prisma.DealWhereInput = {
+      archivedAt: null,
+      ...((this.isPrivileged(user) ? {} : { ownerId: user.id }) as Prisma.DealWhereInput),
+    };
+    const [activeDeals, pipelineAgg, wonAgg] = await Promise.all([
+      this.prisma.deal.count({ where: { ...dealWhereBase, status: DealStatus.OPEN } }),
+      this.prisma.deal.aggregate({
+        where: { ...dealWhereBase, status: DealStatus.OPEN },
+        _sum: { amount: true },
+      }),
+      this.prisma.deal.aggregate({
+        where: {
+          ...dealWhereBase,
+          status: DealStatus.WON,
+          ...(dateRange ? { updatedAt: dateRange } : {}),
+        },
+        _sum: { amount: true },
+      }),
+    ]);
+
+    // Tasks
+    const taskWhereBase: Prisma.TaskWhereInput = {
+      archivedAt: null,
+      ...((this.isPrivileged(user) ? {} : { assignedToId: user.id }) as Prisma.TaskWhereInput),
+    };
+    const pendingTasks = await this.prisma.task.count({
+      where: { ...taskWhereBase, status: TaskStatus.PENDING },
+    });
+
+    return {
+      totalLeads,
+      qualifiedLeads,
+      convertedLeads,
+      conversionRate,
+      activeDeals,
+      pipelineValue: pipelineAgg._sum.amount?.toNumber() ?? 0,
+      wonRevenue: wonAgg._sum.amount?.toNumber() ?? 0,
+      pendingTasks,
+    };
+  }
+
+  async pipeline(user: AuthUser) {
+    // Get default pipeline
+    const pipeline = await this.prisma.pipeline.findFirst({
+      where: { isDefault: true },
+      include: {
+        stages: { orderBy: { position: 'asc' } },
+      },
+    });
+    if (!pipeline) {
+      return { pipeline: null, stages: [] };
+    }
+
+    const dealWhereBase: Prisma.DealWhereInput = {
+      archivedAt: null,
+      status: DealStatus.OPEN,
+      pipelineId: pipeline.id,
+      ...((this.isPrivileged(user) ? {} : { ownerId: user.id }) as Prisma.DealWhereInput),
+    };
+
+    const stagesData = await Promise.all(
+      pipeline.stages.map(async (stage) => {
+        const [count, agg] = await Promise.all([
+          this.prisma.deal.count({ where: { ...dealWhereBase, stageId: stage.id } }),
+          this.prisma.deal.aggregate({
+            where: { ...dealWhereBase, stageId: stage.id },
+            _sum: { amount: true },
+          }),
+        ]);
+        return {
+          stageId: stage.id,
+          name: stage.name,
+          position: stage.position,
+          isWon: stage.isWon,
+          isLost: stage.isLost,
+          count,
+          value: agg._sum.amount?.toNumber() ?? 0,
+        };
+      }),
+    );
+
+    return {
+      pipeline: { id: pipeline.id, name: pipeline.name },
+      stages: stagesData,
+    };
+  }
+
+  async tasks(user: AuthUser) {
+    const taskWhereBase: Prisma.TaskWhereInput = {
+      archivedAt: null,
+      ...((this.isPrivileged(user) ? {} : { assignedToId: user.id }) as Prisma.TaskWhereInput),
+    };
+    const [pending, completed, cancelled, overdue] = await Promise.all([
+      this.prisma.task.count({ where: { ...taskWhereBase, status: TaskStatus.PENDING } }),
+      this.prisma.task.count({ where: { ...taskWhereBase, status: TaskStatus.COMPLETED } }),
+      this.prisma.task.count({ where: { ...taskWhereBase, status: TaskStatus.CANCELLED } }),
+      this.prisma.task.count({
+        where: {
+          ...taskWhereBase,
+          status: TaskStatus.PENDING,
+          dueAt: { lt: new Date() },
+        },
+      }),
+    ]);
+    return { pending, completed, cancelled, overdue };
+  }
+}

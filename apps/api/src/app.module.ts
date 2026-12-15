@@ -10,6 +10,8 @@ import { LeadsModule } from './leads/leads.module';
 import { DealsModule } from './deals/deals.module';
 import { TasksModule } from './tasks/tasks.module';
 import { ActivitiesModule } from './activities/activities.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { AiModule } from './ai/ai.module';
 
 @Module({
   imports: [
@@ -24,6 +26,8 @@ import { ActivitiesModule } from './activities/activities.module';
     DealsModule,
     TasksModule,
     ActivitiesModule,
+    DashboardModule,
+    AiModule,
   ],
 })
 export class AppModule {}

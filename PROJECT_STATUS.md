@@ -1,8 +1,8 @@
 # Nexora CRM — Project Status
 
-**Last updated:** 2026-12-15 — Milestone 6 (Phase 1 Tasks/Activities in progress)  
-**Current phase:** Phase 1 core CRM in progress  
-**Overall status:** Full stack builds pass; PostgreSQL 16 running with seed data; 16 unit tests pass; Leads CRUD API + frontend UI implemented; Deals/Pipelines/Stage history API implemented; Tasks/Activities in progress
+**Last updated:** 2026-12-16 — Phase 1 core CRM reliability pass<br>
+**Current phase:** Phase 1 core CRM substantially implemented<br>
+**Overall status:** API and web typechecks pass; full-stack build passes; 16 unit tests pass; PostgreSQL runtime and seed data verified; Tasks/Activities, Dashboard, and provider-safe AI endpoints implemented
 
 ## Implemented
 

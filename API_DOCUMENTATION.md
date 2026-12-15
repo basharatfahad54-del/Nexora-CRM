@@ -1,6 +1,6 @@
 # Nexora CRM — API Documentation
 
-> **Status:** Partially implemented. Auth, users, companies, and contacts endpoints are implemented; the rest is planned.  
+> **Status:** Partially implemented. Phase 1 auth, CRM, tasks, activities, dashboard, automation, and AI endpoints are implemented; advanced phases remain planned.
 > **Authoritative runtime spec:** Swagger/OpenAPI at `/api/docs`.  
 > **Rule:** No endpoint below is implemented unless explicitly marked as `Implemented`.
 
@@ -180,26 +180,26 @@ Create contact request:
 | PATCH | `/teams/:id` | Update team | Admin | Planned |
 | POST | `/teams/:id/members` | Add team member | Admin/Manager | Planned |
 
-### 10.6 Leads (Planned)
+### 10.6 Leads (Implemented)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
-| GET | `/leads` | List/search/filter leads | `leads:read` | Planned |
-| POST | `/leads` | Create lead | `leads:create` | Planned |
-| GET | `/leads/:id` | Get lead detail | `leads:read` + scope | Planned |
-| PATCH | `/leads/:id` | Update lead | `leads:update` + scope | Planned |
-| POST | `/leads/:id/archive` | Archive lead | `leads:archive` + scope | Planned |
-| POST | `/leads/:id/restore` | Restore lead | `leads:restore` + scope | Planned |
+| GET | `/leads` | List/search/filter leads | `leads:read` | Implemented |
+| POST | `/leads` | Create lead | `leads:create` | Implemented |
+| GET | `/leads/:id` | Get lead detail | `leads:read` + scope | Implemented |
+| PATCH | `/leads/:id` | Update lead | `leads:update` + scope | Implemented |
+| POST | `/leads/:id/archive` | Archive lead | `leads:archive` + scope | Implemented |
+| POST | `/leads/:id/restore` | Restore lead | `leads:restore` + scope | Implemented |
 
-### 10.7 Deals (Planned)
+### 10.7 Deals (Implemented)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
-| GET | `/deals` | List deals | `deals:read` | Planned |
-| POST | `/deals` | Create deal | `deals:create` | Planned |
-| GET | `/deals/:id` | Get deal detail | `deals:read` + scope | Planned |
-| PATCH | `/deals/:id` | Update deal | `deals:update` + scope | Planned |
-| PATCH | `/deals/:id/stage` | Change deal stage (records history) | `deals:update` + scope | Planned |
-| POST | `/deals/:id/archive` | Archive deal | `deals:archive` + scope | Planned |
-| POST | `/deals/:id/restore` | Restore deal | `deals:restore` + scope | Planned |
+| GET | `/deals` | List deals | `deals:read` | Implemented |
+| POST | `/deals` | Create deal | `deals:create` | Implemented |
+| GET | `/deals/:id` | Get deal detail | `deals:read` + scope | Implemented |
+| PATCH | `/deals/:id` | Update deal | `deals:update` + scope | Implemented |
+| PATCH | `/deals/:id/stage` | Change deal stage (records history) | `deals:update` + scope | Implemented |
+| POST | `/deals/:id/archive` | Archive deal | `deals:archive` + scope | Implemented |
+| POST | `/deals/:id/restore` | Restore deal | `deals:restore` + scope | Implemented |
 
 ### 10.8 Pipelines (Planned)
 | Method | Path | Description | Permission | Status |
@@ -210,29 +210,29 @@ Create contact request:
 | POST | `/pipelines/:id/stages` | Add stage | Admin/Manager | Planned |
 | PATCH | `/pipelines/:id/stages/:stageId` | Update/reorder stage | Admin/Manager | Planned |
 
-### 10.9 Tasks (Planned)
+### 10.9 Tasks (Implemented)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
-| GET | `/tasks` | List tasks | `tasks:read` | Planned |
-| POST | `/tasks` | Create task | `tasks:create` | Planned |
-| GET | `/tasks/:id` | Get task detail | `tasks:read` + scope | Planned |
-| PATCH | `/tasks/:id` | Update task | `tasks:update` + scope | Planned |
-| PATCH | `/tasks/:id/complete` | Mark complete | `tasks:update` + scope | Planned |
-| PATCH | `/tasks/:id/cancel` | Cancel task | `tasks:update` + scope | Planned |
+| GET | `/tasks` | List tasks | `tasks:read` | Implemented |
+| POST | `/tasks` | Create task | `tasks:create` | Implemented |
+| GET | `/tasks/:id` | Get task detail | `tasks:read` + scope | Implemented |
+| PATCH | `/tasks/:id` | Update task | `tasks:update` + scope | Implemented |
+| PATCH | `/tasks/:id/complete` | Mark complete | `tasks:update` + scope | Implemented |
+| PATCH | `/tasks/:id/cancel` | Cancel task | `tasks:update` + scope | Implemented |
 
-### 10.10 Activities (Planned)
+### 10.10 Activities (Implemented)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
-| GET | `/activities` | List activities (filter by related record) | `activities:read` | Planned |
-| POST | `/activities` | Create activity/note | `activities:create` | Planned |
-| GET | `/activities/:id` | Get activity detail | `activities:read` + scope | Planned |
+| GET | `/activities` | List activities (filter by related record) | `activities:read` | Implemented |
+| POST | `/activities` | Create activity/note | `activities:create` | Implemented |
+| GET | `/activities/:id` | Get activity detail | `activities:read` + scope | Implemented |
 
-### 10.11 Dashboard (Planned)
+### 10.11 Dashboard (Implemented)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
-| GET | `/dashboard/summary` | Dashboard metrics for date range | `dashboard:read` | Planned |
-| GET | `/dashboard/pipeline` | Pipeline summary | `dashboard:read` | Planned |
-| GET | `/dashboard/tasks` | Task summary | `dashboard:read` | Planned |
+| GET | `/dashboard/summary` | Dashboard metrics for date range | `dashboard:read` | Implemented |
+| GET | `/dashboard/pipeline` | Pipeline summary | `dashboard:read` | Implemented |
+| GET | `/dashboard/tasks` | Task summary | `dashboard:read` | Implemented |
 
 ### 10.12 Reports (Planned)
 | Method | Path | Description | Permission | Status |
@@ -247,11 +247,11 @@ Create contact request:
 | PATCH | `/notifications/:id/read` | Mark notification read | Owner only | Planned |
 | POST | `/notifications/read-all` | Mark all read | Owner only | Planned |
 
-### 10.14 AI (Phase 3)
+### 10.14 AI
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
-| POST | `/ai/leads/:id/summary` | Generate lead summary | `ai:use` + lead scope | Planned |
-| POST | `/ai/leads/:id/email-draft` | Generate sales email draft | `ai:use` + lead scope | Planned |
+| POST | `/ai/leads/:id/summary` | Generate lead summary | `ai:use` + lead scope | Implemented |
+| POST | `/ai/leads/:id/email-draft` | Generate sales email draft | `ai:use` + lead scope | Implemented |
 | POST | `/ai/assistant/query` | Ask question over permitted CRM data | `ai:use` | Planned |
 
 ### 10.15 Automation (Phase 4)

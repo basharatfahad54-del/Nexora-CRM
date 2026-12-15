@@ -133,9 +133,11 @@ export class LeadsService {
   }
 
   async update(user: AuthUser, id: string, dto: UpdateLeadDto) {
-    await this.findScoped(user, id);
+    const existing = await this.findScoped(user, id);
+    if (!existing) throw new NotFoundException('Lead not found');
     if (dto.name !== undefined) await this.assertUniqueName(dto.name, id);
 
+    const previousStatus = existing.status;
     const data: Prisma.LeadUpdateInput = {};
     if (dto.name !== undefined) data.name = dto.name.trim();
     if (dto.email !== undefined) data.email = dto.email;
@@ -150,11 +152,51 @@ export class LeadsService {
       data.assignedTo = { connect: { id: assigneeId } };
     }
 
-    return this.prisma.lead.update({
+    const updated = await this.prisma.lead.update({
       where: { id },
       data,
       include: LEAD_INCLUDE,
     });
+
+    // Automation: Qualified lead → follow-up task (duplicate-safe via notification dedupeKey)
+    if (dto.status === 'QUALIFIED' && previousStatus !== 'QUALIFIED') {
+      const dedupeKey = `lead-qualified-followup:${id}`;
+      const assigneeId = updated.assignedToId ?? user.id;
+      try {
+        await this.prisma.$transaction(async (tx) => {
+          await tx.notification.create({
+            data: {
+              userId: assigneeId,
+              type: 'automation.followup_task',
+              title: 'Follow-up task created',
+              body: `A follow-up task was created for qualified lead "${updated.name}".`,
+              entityType: 'lead',
+              entityId: id,
+              dedupeKey,
+            },
+          });
+          await tx.task.create({
+            data: {
+              title: `Follow up: ${updated.name}`,
+              description: 'Automated follow-up task created when lead was qualified.',
+              dueAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+              status: 'PENDING',
+              assignedToId: assigneeId,
+              leadId: id,
+            },
+          });
+        });
+      } catch (error) {
+        if (
+          !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+          error.code !== 'P2002'
+        ) {
+          throw error;
+        }
+      }
+    }
+
+    return updated;
   }
 
   async archive(user: AuthUser, id: string) {

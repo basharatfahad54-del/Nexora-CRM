@@ -127,7 +127,8 @@ export class TasksService {
   }
 
   async update(user: AuthUser, id: string, dto: UpdateTaskDto) {
-    await this.findScoped(user, id);
+    const existing = await this.findScoped(user, id);
+    if (!existing) throw new NotFoundException('Task not found');
 
     if (dto.title !== undefined && dto.title.trim() === '') {
       throw new BadRequestException('Task title cannot be empty');
@@ -135,7 +136,7 @@ export class TasksService {
 
     const assigneeId = dto.assignedToId
       ? await this.resolveAssigneeId(user, dto.assignedToId)
-      : user.id;
+      : existing.assignedToId;
 
     const data: Prisma.TaskUpdateInput = {};
     if (dto.title !== undefined) data.title = dto.title.trim();

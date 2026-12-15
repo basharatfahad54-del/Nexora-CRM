@@ -18,7 +18,7 @@
 | Project documentation set | Completed | Root docs created |
 | Application scaffold (web/api) | Completed | `apps/web`, `apps/api` workspace packages |
 | Database/Prisma | Completed | PostgreSQL 16 running; schema synced; seed data populated |
-| Auth/CRM features | Partial | Auth, users, companies, contacts, leads, deals implemented; tasks/deals/dashboard pending |
+| Auth/CRM features | Partial | Auth, users, companies, contacts, leads, deals, tasks, activities, dashboard implemented |
 | Tests/CI | Partial | Unit tests pass locally (16); CI workflow added |
 
 ---\
@@ -137,17 +137,17 @@
 - [x] **Deal stage change endpoint with history (transactional)** (Status: Completed, Priority: Critical)
 
 ### 1.8 Tasks & Activities
-- [ ] **Task/activity schema/migration** (Status: Not Started, Priority: Critical)
-- [ ] **Task CRUD + complete/cancel APIs** (Status: Not Started, Priority: Critical)
-- [ ] **Activity create/list APIs** (Status: Not Started, Priority: High)
+- [x] **Task/activity schema/migration** (Status: Completed, Priority: Critical)
+- [x] **Task CRUD + complete/cancel APIs** (Status: Completed, Priority: Critical)
+- [x] **Activity create/list APIs** (Status: Completed, Priority: High)
 
 ### 1.9 Dashboard & Basic Reports
-- [ ] **Dashboard metrics API with date filter** (Status: Not Started, Priority: Critical)
-- [ ] **Dashboard UI cards/charts with loading/empty/error states** (Status: Not Started, Priority: Critical)
+- [x] **Dashboard metrics API with date filter** (Status: Completed, Priority: Critical)
+- [x] **Dashboard UI cards/charts with loading/empty/error states** (Status: Completed, Priority: Critical)
 
 ### 1.10 Basic Sales Automation
-- [ ] **Select and document Phase 1 automation rule** (Status: Not Started, Priority: High)
-- [ ] **Implement idempotent automation handler** (Status: Not Started, Priority: Critical)
+- [x] **Select and document Phase 1 automation rule** (Status: Completed, Priority: High)
+- [x] **Implement idempotent automation handler** (Status: Completed, Priority: Critical)
 - [ ] **Tests for duplicate-event safety** (Status: Not Started, Priority: High)
 
 ### 1.11 Testing
@@ -185,10 +185,10 @@
 
 **Priority:** High | **Dependency:** Phase 1 (and useful Phase 2 data) | **Status:** Not Started
 
-- [ ] AI backend module and provider abstraction (Status: Not Started, Priority: Critical)
-- [ ] AI Lead Summary (grounded, labeled, regenerable) (Status: Not Started, Priority: Critical)
-- [ ] AI Sales Email Draft (editable, no auto-send) (Status: Not Started, Priority: Critical)
-- [ ] AI permission/context guardrails (Status: Not Started, Priority: Critical)
+- [x] AI backend module and provider abstraction (Status: Completed, Priority: Critical)
+- [x] AI Lead Summary (grounded, labeled, regenerable) (Status: Completed, Priority: Critical)
+- [x] AI Sales Email Draft (editable, no auto-send) (Status: Completed, Priority: Critical)
+- [x] AI permission/context guardrails (Status: Completed, Priority: Critical)
 - [ ] AI rate limits, usage logging, cost controls (Status: Not Started, Priority: High)
 - [ ] AI error handling/timeouts/fallback states (Status: Not Started, Priority: High)
 - [ ] Mocked AI tests (Status: Not Started, Priority: Critical)
