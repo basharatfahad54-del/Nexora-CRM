@@ -24,9 +24,8 @@ export default function DashboardPage() {
         <div className="mb-6 text-base font-semibold">Nexora CRM</div>
         <nav className="space-y-1 text-sm">
           <Link className="block rounded-md bg-brand-soft px-3 py-2 text-brand" href="/dashboard">Dashboard</Link>
-          <span className="block cursor-not-allowed px-3 py-2 text-muted">Leads</span>
-          <span className="block cursor-not-allowed px-3 py-2 text-muted">Contacts</span>
-          <span className="block cursor-not-allowed px-3 py-2 text-muted">Deals</span>
+          <Link className="block rounded-md px-3 py-2 hover:bg-surface" href="/companies">Companies</Link>
+          <Link className="block rounded-md px-3 py-2 hover:bg-surface" href="/contacts">Contacts</Link>
         </nav>
       </aside>
       <main className="flex-1 p-6">

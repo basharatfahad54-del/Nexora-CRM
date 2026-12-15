@@ -1,28 +1,27 @@
 # Nexora CRM — API Documentation
 
-> **Status:** Planned API contract (no backend implemented yet).  
-> **Authoritative runtime spec (when implemented):** Swagger/OpenAPI at `/api/docs`.  
-> **Rule:** No endpoint below is implemented unless explicitly marked as `Implemented`. Currently all endpoints are **Planned**.
+> **Status:** Partially implemented. Auth, users, companies, and contacts endpoints are implemented; the rest is planned.  
+> **Authoritative runtime spec:** Swagger/OpenAPI at `/api/docs`.  
+> **Rule:** No endpoint below is implemented unless explicitly marked as `Implemented`.
 
 ## 1. API Overview
 
 - **Style:** RESTful JSON API
-- **Base URL (local planned):** `http://localhost:4000/api/v1`
+- **Base URL (local):** `http://localhost:4000/api/v1`
 - **Versioning:** URI-based (`/api/v1`)
-- **Auth:** Secure cookie-based session/JWT strategy (finalized in Phase 0 ADR)
+- **Auth:** Secure httpOnly cookie (`nexora_access`) carrying a JWT access token
 - **Content type:** `application/json`
 
 ## 2. Authentication
 
-### Planned mechanism
-- Login returns authenticated session (recommended: httpOnly secure cookies for access/refresh tokens).
-- Protected endpoints require valid auth.
-- Deactivated users are denied.
-- Password reset flow is enabled when email infrastructure is available.
+### Implemented mechanism
+- `POST /auth/login` verifies credentials and sets the httpOnly `nexora_access` cookie.
+- `POST /auth/logout` clears the cookie.
+- `GET /auth/me` returns the current user profile.
+- Protected endpoints require a valid session cookie.
 
-### Auth-related headers/cookies (planned)
-- Cookies: `nexora_session` (name configurable), refresh cookie (if used)
-- CSRF protection header for cookie-authenticated mutations (if required by chosen strategy)
+### Auth-related cookies (planned)
+- Refresh token cookie (if used)
 - `X-Request-Id` (optional correlation ID)
 
 ## 3. Authorization
@@ -32,12 +31,15 @@
 - Frontend visibility is not authorization.
 - Every protected endpoint documents required permission/scope.
 
+Implemented scope rule (single-workspace MVP):
+- `ADMIN` and `SALES_MANAGER` can access all records.
+- `SALES_REP` can access only records they own or are assigned.
+
 ## 4. Request Conventions
 
 - JSON request bodies.
 - Use UUIDs for resource IDs.
 - Dates/times in ISO 8601 UTC (e.g., `2026-05-13T10:00:00Z`).
-- Use `snake_case` or `camelCase` consistently in implementation (finalize in Phase 0; examples below use `camelCase`).
 
 ## 5. Response Conventions
 
@@ -61,9 +63,7 @@
     "page": 1,
     "pageSize": 20,
     "total": 125,
-    "totalPages": 7,
-    "sortBy": "createdAt",
-    "sortOrder": "desc"
+    "totalPages": 7
   }
 }
 ```
@@ -76,10 +76,9 @@
   "error": {
     "code": "VALIDATION_ERROR",
     "message": "Validation failed",
-    "details": [
-      { "field": "email", "message": "Email must be valid" }
-    ],
-    "requestId": "req_abc123"
+    "details": [ { "message": "email must be an email" } ],
+    "path": "/api/v1/leads",
+    "timestamp": "2026-05-13T10:00:00.000Z"
   }
 }
 ```
@@ -89,7 +88,6 @@
 |---|---|
 | 200 | OK |
 | 201 | Created |
-| 204 | No content (optional) |
 | 400 | Bad request / malformed input |
 | 401 | Unauthenticated |
 | 403 | Forbidden |
@@ -107,13 +105,13 @@
 - `sortBy` (field allowlist per endpoint)
 - `sortOrder` (`asc` | `desc`)
 - `search` (text search where supported)
-- Resource-specific filters (e.g., `status`, `ownerId`, `stageId`, `from`, `to`)
+- Resource-specific filters (e.g., `status`, `companyId`, `archived=true`)
 
 ## 8. Validation
 
 - Server-side DTO validation for all inputs.
 - Unknown/invalid enum values rejected.
-- Invalid UUIDs return 400/404 as defined.
+- Invalid UUIDs are rejected by path validation.
 - Email/phone/URL normalized where applicable.
 
 ## 9. Rate Limiting
@@ -124,43 +122,57 @@ Planned rate limits (tunable):
 - AI endpoints: per-user/workspace limits
 - General API: standard workspace/user limit
 
-## 10. Endpoint Catalog (Planned)
+## 10. Endpoint Catalog
 
-### 10.1 Authentication
+### 10.1 Authentication (Implemented)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
-| POST | `/auth/login` | Sign in with email/password | Public | Planned |
-| POST | `/auth/logout` | Sign out and clear session | Authenticated | Planned |
-| POST | `/auth/refresh` | Refresh access session/token | Authenticated (refresh) | Planned |
-| GET | `/auth/me` | Get current user profile | Authenticated | Planned |
-| POST | `/auth/forgot-password` | Request password reset | Public | Planned |
-| POST | `/auth/reset-password` | Reset password with token | Public | Planned |
+| POST | `/auth/login` | Sign in with email/password | Public | Implemented |
+| POST | `/auth/logout` | Sign out and clear session | Authenticated | Implemented |
+| GET | `/auth/me` | Get current user profile | Authenticated | Implemented |
 
-**POST `/auth/login` request**
-```json
-{ "email": "admin@nexora.local", "password": "StrongPassword123!" }
-```
-**Response**
-```json
-{ "success": true, "data": { "user": { "id": "uuid", "name": "Admin", "role": "ADMIN" } } }
-```
-**Errors:** 400 validation, 401 invalid credentials, 403 deactivated user, 429 rate limited.
-
-### 10.2 Users
+### 10.2 Users (Implemented)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
-| GET | `/users` | List users | Admin/Manager (scoped) | Planned |
-| POST | `/users` | Create user | Admin | Planned |
-| GET | `/users/:id` | Get user details | Admin/Manager (scoped) | Planned |
-| PATCH | `/users/:id` | Update user | Admin | Planned |
-| PATCH | `/users/:id/status` | Activate/deactivate user | Admin | Planned |
+| GET | `/users` | List users | Admin/Manager | Implemented |
+| POST | `/users` | Create user | Admin | Implemented |
+| PATCH | `/users/:id/status` | Activate/deactivate user | Admin | Implemented |
 
-**POST `/users` request**
+### 10.3 Companies (Implemented)
+| Method | Path | Description | Permission | Status |
+|---|---|---|---|---|
+| GET | `/companies` | List/search/filter companies | Authenticated | Implemented |
+| POST | `/companies` | Create company | Authenticated | Implemented |
+| GET | `/companies/:id` | Get company detail | Authenticated | Implemented |
+| PATCH | `/companies/:id` | Update company | Authenticated | Implemented |
+| POST | `/companies/:id/archive` | Archive company | Authenticated | Implemented |
+| POST | `/companies/:id/restore` | Restore company | Authenticated | Implemented |
+
+Company query params: `page`, `pageSize`, `sortBy` (`name|industry|createdAt|updatedAt`), `sortOrder`, `search`, `archived=true|false`.
+
+Create company request:
 ```json
-{ "name": "Sales Rep One", "email": "rep1@nexora.local", "role": "SALES_REP", "temporaryPassword": "TempPass123!" }
+{ "name": "Acme Inc", "industry": "Software", "website": "https://acme.example", "phone": "+1-555-0100", "address": "1 Market St", "notes": "Key account" }
 ```
 
-### 10.3 Teams (Phase 2+ / optional Phase 1 foundation)
+### 10.4 Contacts (Implemented)
+| Method | Path | Description | Permission | Status |
+|---|---|---|---|---|
+| GET | `/contacts` | List/search/filter contacts | Authenticated | Implemented |
+| POST | `/contacts` | Create contact | Authenticated | Implemented |
+| GET | `/contacts/:id` | Get contact detail | Authenticated | Implemented |
+| PATCH | `/contacts/:id` | Update contact | Authenticated | Implemented |
+| POST | `/contacts/:id/archive` | Archive contact | Authenticated | Implemented |
+| POST | `/contacts/:id/restore` | Restore contact | Authenticated | Implemented |
+
+Contact query params: `page`, `pageSize`, `sortBy` (`firstName|lastName|email|createdAt|updatedAt`), `sortOrder`, `search`, `companyId`, `archived=true|false`.
+
+Create contact request:
+```json
+{ "firstName": "Jane", "lastName": "Doe", "email": "jane@example.com", "phone": "+1-555-0100", "jobTitle": "Account Executive", "companyId": "uuid", "notes": "Existing client" }
+```
+
+### 10.5 Teams (Phase 2+ / optional Phase 1 foundation)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
 | GET | `/teams` | List teams | Admin/Manager | Planned |
@@ -168,7 +180,7 @@ Planned rate limits (tunable):
 | PATCH | `/teams/:id` | Update team | Admin | Planned |
 | POST | `/teams/:id/members` | Add team member | Admin/Manager | Planned |
 
-### 10.4 Leads
+### 10.6 Leads (Planned)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
 | GET | `/leads` | List/search/filter leads | `leads:read` | Planned |
@@ -178,43 +190,7 @@ Planned rate limits (tunable):
 | POST | `/leads/:id/archive` | Archive lead | `leads:archive` + scope | Planned |
 | POST | `/leads/:id/restore` | Restore lead | `leads:restore` + scope | Planned |
 
-**GET `/leads` query params:** `page,pageSize,sortBy,sortOrder,search,status,priority,source,assignedToId,archived`
-**POST `/leads` request**
-```json
-{
-  "name": "Jane Doe",
-  "email": "jane@example.com",
-  "phone": "+1-555-0100",
-  "companyName": "Acme Inc",
-  "source": "WEBSITE",
-  "status": "NEW",
-  "priority": "HIGH",
-  "assignedToId": "uuid",
-  "notes": "Requested demo"
-}
-```
-
-### 10.5 Contacts
-| Method | Path | Description | Permission | Status |
-|---|---|---|---|---|
-| GET | `/contacts` | List contacts | `contacts:read` | Planned |
-| POST | `/contacts` | Create contact | `contacts:create` | Planned |
-| GET | `/contacts/:id` | Get contact detail | `contacts:read` + scope | Planned |
-| PATCH | `/contacts/:id` | Update contact | `contacts:update` + scope | Planned |
-| POST | `/contacts/:id/archive` | Archive contact | `contacts:archive` + scope | Planned |
-| POST | `/contacts/:id/restore` | Restore contact | `contacts:restore` + scope | Planned |
-
-### 10.6 Companies
-| Method | Path | Description | Permission | Status |
-|---|---|---|---|---|
-| GET | `/companies` | List companies | `companies:read` | Planned |
-| POST | `/companies` | Create company | `companies:create` | Planned |
-| GET | `/companies/:id` | Get company detail | `companies:read` + scope | Planned |
-| PATCH | `/companies/:id` | Update company | `companies:update` + scope | Planned |
-| POST | `/companies/:id/archive` | Archive company | `companies:archive` + scope | Planned |
-| POST | `/companies/:id/restore` | Restore company | `companies:restore` + scope | Planned |
-
-### 10.7 Deals
+### 10.7 Deals (Planned)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
 | GET | `/deals` | List deals | `deals:read` | Planned |
@@ -225,12 +201,7 @@ Planned rate limits (tunable):
 | POST | `/deals/:id/archive` | Archive deal | `deals:archive` + scope | Planned |
 | POST | `/deals/:id/restore` | Restore deal | `deals:restore` + scope | Planned |
 
-**PATCH `/deals/:id/stage` request**
-```json
-{ "stageId": "uuid", "note": "Proposal sent" }
-```
-
-### 10.8 Pipelines
+### 10.8 Pipelines (Planned)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
 | GET | `/pipelines` | List pipelines and stages | `pipelines:read` | Planned |
@@ -239,7 +210,7 @@ Planned rate limits (tunable):
 | POST | `/pipelines/:id/stages` | Add stage | Admin/Manager | Planned |
 | PATCH | `/pipelines/:id/stages/:stageId` | Update/reorder stage | Admin/Manager | Planned |
 
-### 10.9 Tasks
+### 10.9 Tasks (Planned)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
 | GET | `/tasks` | List tasks | `tasks:read` | Planned |
@@ -249,29 +220,27 @@ Planned rate limits (tunable):
 | PATCH | `/tasks/:id/complete` | Mark complete | `tasks:update` + scope | Planned |
 | PATCH | `/tasks/:id/cancel` | Cancel task | `tasks:update` + scope | Planned |
 
-### 10.10 Activities
+### 10.10 Activities (Planned)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
 | GET | `/activities` | List activities (filter by related record) | `activities:read` | Planned |
 | POST | `/activities` | Create activity/note | `activities:create` | Planned |
 | GET | `/activities/:id` | Get activity detail | `activities:read` + scope | Planned |
 
-### 10.11 Dashboard
+### 10.11 Dashboard (Planned)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
 | GET | `/dashboard/summary` | Dashboard metrics for date range | `dashboard:read` | Planned |
 | GET | `/dashboard/pipeline` | Pipeline summary | `dashboard:read` | Planned |
 | GET | `/dashboard/tasks` | Task summary | `dashboard:read` | Planned |
 
-**Query params:** `from`, `to`, `ownerId` (admin/manager only as permitted).
-
-### 10.12 Reports
+### 10.12 Reports (Planned)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
 | GET | `/reports/sales` | Sales performance report | `reports:read` | Planned (Phase 2+) |
 | GET | `/reports/conversion` | Conversion report | `reports:read` | Planned (Phase 2+) |
 
-### 10.13 Notifications
+### 10.13 Notifications (Planned)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
 | GET | `/notifications` | List current user's notifications | Authenticated | Planned |
@@ -284,20 +253,6 @@ Planned rate limits (tunable):
 | POST | `/ai/leads/:id/summary` | Generate lead summary | `ai:use` + lead scope | Planned |
 | POST | `/ai/leads/:id/email-draft` | Generate sales email draft | `ai:use` + lead scope | Planned |
 | POST | `/ai/assistant/query` | Ask question over permitted CRM data | `ai:use` | Planned |
-
-**AI response example**
-```json
-{
-  "success": true,
-  "data": {
-    "type": "lead_summary",
-    "label": "AI-generated",
-    "content": "...",
-    "sources": ["lead", "activities"],
-    "generatedAt": "2026-05-13T10:00:00Z"
-  }
-}
-```
 
 ### 10.15 Automation (Phase 4)
 | Method | Path | Description | Permission | Status |
