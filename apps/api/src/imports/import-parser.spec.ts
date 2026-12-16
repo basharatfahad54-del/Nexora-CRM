@@ -32,6 +32,56 @@ describe('smart import parser', () => {
     expect(normalizeHeader('\uFEFFE-Mail Address')).toBe('emailaddress');
   });
 
+  it('maps company and contact headers to distinct lead fields', () => {
+    const headers = [
+      'Company Name',
+      'Website',
+      'Industry',
+      'City / Country',
+      'Contact Name',
+      'Job Title',
+      'Email',
+      'Phone (Demo)',
+      'Employees',
+      'Lead Source',
+      'Lead Status',
+      'Notes',
+    ];
+    const mapping = suggestMapping(headers);
+
+    expect(mapping).toMatchObject({
+      'Company Name': 'company',
+      'Contact Name': 'name',
+      Website: 'website',
+      Industry: 'industry',
+      Email: 'email',
+      'Phone (Demo)': 'phone',
+      'Job Title': 'jobTitle',
+      'Lead Source': 'source',
+      'Lead Status': 'status',
+      Notes: 'notes',
+    });
+    expect(mapping['City / Country']).toBe('__IGNORE__');
+    expect(mapping.Employees).toBe('__IGNORE__');
+
+    const row = normalizeRow(
+      {
+        'Company Name': 'Apex Digital Solutions',
+        'Contact Name': 'Ali Raza',
+        Email: 'ali.raza@apexdigital.example',
+        'Phone (Demo)': '+92-300-000-0101',
+        'Lead Source': 'Website',
+        'Lead Status': 'New',
+        Notes: 'Interested in CRM automation',
+      },
+      mapping,
+      'LEAD',
+    );
+    expect(row.name).toBe('Ali Raza');
+    expect(row.company).toBe('Apex Digital Solutions');
+    expect(validateRecord(row, 'LEAD')).toEqual([]);
+  });
+
   it('parses CSV rows and validates email, phone, and file-level duplicates', () => {
     const csv = Buffer.from(
       'Full Name,Email Address,Phone Number\nAvery Morgan,avery@example.com,+1 415 555 0101\nAvery Morgan,avery@example.com,4155550101\nBad Row,not-an-email,123\n',

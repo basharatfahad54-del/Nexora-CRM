@@ -40,7 +40,7 @@ export const FIELD_LABELS: Record<MappableField, string> = {
 
 /** Common variants used to auto-detect unfamiliar column headers. */
 const HEADER_SYNONYMS: Record<MappableField, string[]> = {
-  name: ['name', 'fullname', 'fullname', 'leadname', 'contactname', 'prospect', 'person', 'customer', 'companyname'],
+  name: ['name', 'fullname', 'fullname', 'leadname', 'contactname', 'prospect', 'person', 'customer'],
   firstName: ['firstname', 'first', 'givenname', 'fname', 'forename'],
   lastName: ['lastname', 'last', 'surname', 'familyname', 'lname'],
   email: ['email', 'emailaddress', 'mail', 'e-mail', 'workemail', 'emailid'],
@@ -129,14 +129,29 @@ export function suggestMapping(headers: string[]): Record<string, MappableField 
   for (const header of headers) {
     const key = normalizeHeader(header);
     let match: MappableField | undefined;
+
+    // Prefer exact aliases so "Company Name" maps to company instead of
+    // matching the generic "name" synonym inside the longer header.
     for (const field of MAPPABLE_FIELDS) {
-      if (HEADER_SYNONYMS[field].some((synonym) => key === synonym || key.includes(synonym))) {
-        if (!used.has(field)) {
+      if (used.has(field)) continue;
+      if (HEADER_SYNONYMS[field].some((synonym) => key === synonym)) {
+        match = field;
+        break;
+      }
+    }
+
+    // Fall back to distinctive substrings only; very short aliases such as
+    // "name" or "web" are too ambiguous inside combined headers.
+    if (!match) {
+      for (const field of MAPPABLE_FIELDS) {
+        if (used.has(field)) continue;
+        if (HEADER_SYNONYMS[field].some((synonym) => synonym.length >= 5 && key.includes(synonym))) {
           match = field;
           break;
         }
       }
     }
+
     mapping[header] = match ?? '__IGNORE__';
     if (match) used.add(match);
   }
