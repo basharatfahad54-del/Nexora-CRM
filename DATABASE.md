@@ -1,6 +1,6 @@
 # Nexora CRM — Database Documentation
 
-> **Status:** Core schema and Prisma migrations are implemented; advanced enterprise entities remain planned.  
+> **Status:** Core CRM schema plus smart-import and email/campaign schema are implemented; advanced segmentation, inbox sync, workflow, and enterprise entities remain planned.
 > **Source of truth:** [`apps/api/prisma/schema.prisma`](./apps/api/prisma/schema.prisma)  
 > **DB:** PostgreSQL 16 | **ORM:** Prisma 6
 
@@ -97,6 +97,7 @@ The development seed uses deterministic IDs and synthetic `.example` contact dat
 - Development admin and sales representative
 - Three sample companies with linked contacts and leads
 - A default pipeline, sample deals, tasks, and activity history
+- Demo leads and contacts with explicit marketing consent for local email workflow testing
 - Production execution is refused by the seed script
 
 No real personal data. No production secrets.
@@ -436,7 +437,62 @@ erDiagram
 
 **Indexes:** user_id + read_at + created_at desc; unique dedupe_key.
 
-## 13. Future Planned Entities (Not Implemented)
+## 13. Implemented Import and Email Entities
+
+Applied migration: `apps/api/prisma/migrations/20261216082138_add_smart_import_email/migration.sql`.
+
+### New enums
+
+| Enum | Values |
+|---|---|
+| `ImportJobStatus` | `PENDING`, `PROCESSING`, `COMPLETED`, `FAILED` |
+| `ImportRowStatus` | `VALID`, `INVALID`, `DUPLICATE`, `IMPORTED`, `SKIPPED`, `FAILED` |
+| `ImportResolution` | `CREATE`, `UPDATE`, `SKIP` |
+| `ImportTarget` | `LEAD`, `CONTACT`, `COMPANY` |
+| `EmailTemplateType` | `INTRODUCTION`, `FOLLOW_UP`, `PRODUCT_INQUIRY`, `MEETING_REQUEST`, `CUSTOM` |
+| `EmailTone` | `PROFESSIONAL`, `FRIENDLY`, `CONCISE` |
+| `CampaignStatus` | `DRAFT`, `APPROVED`, `SENDING`, `SENT`, `PARTIALLY_SENT`, `FAILED`, `CANCELLED` |
+| `CampaignRecipientStatus` | `PENDING`, `QUEUED`, `SENT`, `DELIVERED`, `BOUNCED`, `FAILED`, `SKIPPED` |
+| `EmailMessageStatus` | `QUEUED`, `SENT`, `DELIVERED`, `BOUNCED`, `FAILED`, `COMPLAINED` |
+| `EmailEventType` | `DELIVERED`, `BOUNCE`, `COMPLAINT`, `OPEN`, `CLICK`, `REPLY` |
+| `SuppressionReason` | `UNSUBSCRIBED`, `BOUNCE`, `COMPLAINT`, `MANUAL` |
+
+### 13.1 Consent fields on `leads` and `contacts`
+
+| Field | Type | Notes |
+|---|---|---|
+| `marketing_consent` | boolean | Not null, default `false`; sending requires explicit opt-in |
+| `consent_updated_at` | timestamptz | Nullable; set when consent changes |
+| `unsubscribed_at` | timestamptz | Nullable; non-null blocks sending |
+
+### 13.2 `import_jobs`
+Stores upload metadata, detected mapping, column names, AI-suggested flag, row counts, processing status, actor, timestamps, and failure reason. Indexed by `(created_by_id, created_at)` and `(status, created_at)`.
+
+### 13.3 `import_rows`
+Stores raw and normalized row JSON, validation status/errors, chosen resolution, target type, duplicate link, resulting entity link, and failure reason. Unique on `(import_job_id, row_number)`; indexed by `(import_job_id, status)`.
+
+### 13.4 `email_templates`
+Stores named subject/body templates with type, tone, description, active flag, creator, and timestamps. Indexed by `(created_by_id, is_active)`.
+
+### 13.5 `email_campaigns`
+Stores campaign name, status, recipient type, optional template/tone/subject/body, creator and approver, scheduled/sent timestamps, recipient/sent/failed/skipped counts, and failure reason. Indexed by `(created_by_id, created_at)` and `(status, created_at)`.
+
+### 13.6 `email_campaign_recipients`
+Stores staged recipients with personalization JSON, status, dedupe key, skip reason, provider id, sent timestamp, and error. Unique `dedupe_key`; indexed by `(campaign_id, status)` and `email`.
+
+### 13.7 `email_messages`
+Stores every queued/sent message with campaign/recipient/CRM links, sender and recipient addresses, subject/body, status, unique `dedupe_key`, provider id, error, and sent/delivered/bounced timestamps. Indexed by dedupe key, `(campaign_id, created_at)`, `(to_email, created_at)`, and `(status, created_at)`.
+
+### 13.8 `email_events`
+Append-only provider events with type, payload JSON, and occurrence timestamp. Indexed by `(message_id, occurred_at)`.
+
+### 13.9 `email_suppressions`
+Stores normalized suppressed email addresses with reason, source, and creation timestamp. Enforced by service logic at generation, approval, queue time, and retry.
+
+### 13.10 `audit_logs`
+Stores actor, action, entity type/id, metadata JSON, IP address, and timestamp for import and email state changes.
+
+## 14. Future Planned Entities (Not Implemented)
 
 | Area | Entities (planned) | Phase |
 |---|---|---|
@@ -444,25 +500,27 @@ erDiagram
 | Teams | teams, team_members | Phase 1/2 |
 | AI | ai_requests, ai_outputs, ai_feedback | Phase 3 |
 | Automation | automation_workflows, workflow_triggers, workflow_actions, automation_executions | Phase 4 |
-| Communication | email_accounts, email_messages, conversations, call_logs, meeting_logs | Phase 5 |
-| Marketing/Support | campaigns, segments, campaign_members, tickets, ticket_comments | Phase 6 |
-| Platform | custom_fields, custom_field_values, integrations, webhooks, webhook_deliveries, audit_logs, api_keys | Phase 7 |
+| Communication | email_accounts, conversations, call_logs, meeting_logs | Phase 5 |
+| Marketing/Support | segments, campaign_members, tickets, ticket_comments | Phase 6 |
+| Platform | custom_fields, custom_field_values, integrations, webhooks, webhook_deliveries, api_keys | Phase 7 |
 | Enterprise | workspaces/tenants, subscriptions, invoices/usage, feature_entitlements | Phase 8 |
 
-## 14. Data Integrity Rules
+## 15. Data Integrity Rules
 
 - No orphaned records for required relationships.
 - User deactivation does not delete historical records.
-- Stage history is append-only.
-- Automation/notification dedupe keys prevent duplicate side effects.
+- Stage history and provider email events are append-only.
+- Automation/notification/email dedupe keys prevent duplicate side effects.
+- Marketing consent defaults to false; suppression and unsubscribe checks are enforced before delivery.
 - All enum values validated at API and DB layers.
 - Currency codes use ISO 4217.
 - Access to rows is filtered by backend authorization rules.
 
-## 15. Open Decisions
+## 16. Open Decisions
 
 - UUID vs cuid (recommend UUID).
 - Single `name` vs `first_name/last_name` for leads/contacts.
 - Address modeling (simple text vs structured JSON).
 - Hard delete policy (admin-only, limited) vs archive-only.
 - Multi-tenancy `workspace_id` introduction strategy (plan early for Phase 8).
+- Durable queue storage for large imports and bulk email; current queues are process-local and in-memory.

@@ -9,7 +9,9 @@ Nexora CRM is a modern, AI-powered Customer Relationship Management SaaS designe
 **Current repository state (verified):**
 - Nexora has a runnable Next.js frontend and NestJS backend with PostgreSQL/Prisma.
 - Phase 1 auth, CRM entities, tasks, activities, dashboard metrics, basic automation, and AI endpoints have implementation evidence.
-- Advanced reports and integrations remain planned rather than represented by fake production data.
+- Smart CSV/XLSX import, grounded AI email drafting, consent-aware sending, campaigns, history, suppressions, unsubscribe links, and webhook verification are implemented.
+- Advanced reports, inbox sync, segmentation, and integrations remain planned rather than represented by fake production data.
+- Real email delivery is disabled until server-side Resend/SendGrid credentials and a verified sender are configured.
 
 ## Vision
 
@@ -46,14 +48,15 @@ Nexora is designed to be useful before impressive: reliable core CRM workflows f
 | Contacts | Manage people records | Implemented |
 | Companies | Company records and permission-scoped Customer 360 | Implemented |
 | Deals & Pipelines | Track opportunities and stage history | Partially implemented |
+| Smart Import | CSV/XLSX mapping, validation, duplicate resolution, and history | Implemented |
 | Tasks & Activities | Follow-ups, task status, and activity history | Partially implemented |
 | Calendar | Meetings/follow-up scheduling (later) | Planned |
 | Notifications | In-app alerts | Planned |
 | Reports & Analytics | Performance and pipeline reporting | Planned |
-| Nexora AI | Grounded AI assistance | Partially implemented |
+| Nexora AI | Grounded AI summaries, import mapping, and email drafts | Partially implemented |
 | Automation Studio | Workflow automation | Partially implemented |
-| Communication Hub | Email/WhatsApp/call/meeting context | Planned |
-| Marketing | Campaigns and lifecycle | Planned |
+| Communication Hub | Consent-aware email drafting, sending, history, and webhooks | Partially implemented |
+| Marketing | Campaign creation, approval, queue, and history | Partially implemented |
 | Customer Support | Tickets and customer issues | Planned |
 | Team Management | Users, roles, assignments | Partially implemented |
 | Settings | Workspace/profile/settings | Planned |
@@ -144,7 +147,7 @@ npm run dev:web
 
 The API listens on `http://localhost:4000/v1`; Swagger is at `http://localhost:4000/api/docs`. The web app runs at `http://localhost:3000`.
 
-The development seed creates synthetic, repeatable companies, contacts, leads, deals, tasks, and activities so the dashboard charts and Customer 360 pages have data. Demo credentials are `admin@nexora.local / Admin@12345` and `rep@nexora.local / Rep@12345`; use them only in a local development database. The seed refuses to run when `NODE_ENV=production`.
+The development seed creates synthetic, repeatable companies, contacts, leads, deals, tasks, and activities so the dashboard charts and Customer 360 pages have data. Seeded leads and contacts have explicit marketing consent for local email workflow testing. Demo credentials are `admin@nexora.local / Admin@12345` and `rep@nexora.local / Admin@12345`; use them only in a local development database. The seed refuses to run when `NODE_ENV=production`.
 
 ## Environment Configuration
 
@@ -228,13 +231,37 @@ The roadmap is defined in [`phase.md`](./phase.md) and tracked in [`TASKS.md`](.
 - **Phase 7:** Customization and Integrations
 - **Phase 8:** Enterprise Readiness
 
+## Verification
+
+Verified locally on 2026-12-16:
+
+- `npm run typecheck` — passed for API and web.
+- `npm run build` — passed; Next.js generated 29 routes.
+- `npm run test --workspace=@nexora/api` — 9 suites / 31 tests passed.
+- `npx prisma migrate status` (from `apps/api`) — database schema up to date.
+- `npm run prisma:seed` — 10 companies, 15 contacts, 10 leads, 12 deals, 12 tasks, 7 activities.
+- Authenticated API smoke test — health, email status/recipients/generation, campaign create/approve, CSV upload/preview/execute, invalid unsubscribe token, and unsigned webhook behaved as designed.
+- Campaign send without a provider key returned a safe configuration error; no fake delivery was recorded.
+
+## Deployment
+
+The intended frontend deployment is Vercel, frontend-only:
+
+1. Set the Vercel project root directory to `apps/web`. `apps/web/vercel.json` uses the Next.js preset with `npm run build` and output `.next`; it does not build the NestJS API.
+2. Set `NEXT_PUBLIC_API_BASE_URL` to the public API `/v1` URL. It defaults to `http://localhost:4000/v1` for local development.
+3. Set `NEXT_PUBLIC_APP_URL` to the custom domain after it is assigned.
+4. On the API server, set `APP_URL` to the same custom domain so unsubscribe links resolve on the public frontend.
+5. Configure `EMAIL_PROVIDER`, the matching provider key, `EMAIL_FROM`, `EMAIL_UNSUBSCRIBE_SECRET`, and optionally `RESEND_WEBHOOK_SECRET` and `EMAIL_RATE_LIMIT_PER_MINUTE`. Never put provider keys in `NEXT_PUBLIC_*` frontend variables.
+
+Deployment is not yet claimed: GitHub push and Vercel login/deploy were blocked by outbound network timeouts in the verification environment, and the custom domain and final public API URL were not provided.
+
 ## Security Considerations
 
 - Backend-enforced authentication and authorization on every protected endpoint.
 - Password hashing with a modern algorithm (e.g., Argon2/bcrypt; finalized in Phase 0).
 - Input validation on all API boundaries.
 - No secrets in source control; use `.env` locally and secret managers in deployment.
-- Rate limiting on sensitive endpoints (auth, password reset, AI).
+- Rate limiting on sensitive endpoints (email queue implemented; auth/password reset/AI controls remain planned).
 - Secure cookie/token handling and CSRF considerations per auth strategy.
 - Least-privilege integration access.
 - Auditability for sensitive operations (especially automations/integrations/admin actions).
@@ -253,7 +280,7 @@ The roadmap is defined in [`phase.md`](./phase.md) and tracked in [`TASKS.md`](.
 
 ## Future Roadmap
 
-See [`phase.md`](./phase.md) and [`TASKS.md`](./TASKS.md) for the roadmap. Phase 1 is in progress; Customer 360 is implemented for company accounts, while its broader milestone acceptance criteria remain open.
+See [`phase.md`](./phase.md) and [`TASKS.md`](./TASKS.md) for the roadmap. Phase 1 is implemented, with Customer 360, smart import, grounded email, and campaign workflows verified; integration/API/E2E acceptance criteria remain open.
 
 ## Related Documents
 

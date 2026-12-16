@@ -108,8 +108,21 @@
 ### OpenAI API
 - **What it does:** LLM-powered text generation/summarization.
 - **Why selected:** Supports Phase 3 AI features (lead summary, email draft, insights).
-- **Where used:** Backend AI module only.
-- **Considerations:** Never expose keys to frontend; send minimum context; enforce permissions; label outputs; require user confirmation before actions; handle timeouts/costs; mock in tests.
+- **Where used:** Shared backend `AiClientService` used by the AI module, import mapping suggestions, and grounded email drafting.
+- **Considerations:** Never expose keys to frontend; send minimum context; enforce permissions; label outputs; reject ungrounded output; require user confirmation before actions; handle timeouts/costs; mock in tests.
+
+## 5.1 Import and Email Delivery
+
+### CSV/XLSX parsing
+- **Libraries:** `csv-parse` and `xlsx`, used only in the backend imports module.
+- **Why selected:** Mature parsers for the two requested upload formats.
+- **Considerations:** Enforce file size/row limits, stem cells safely, normalize headers, stage rows before writes, and never write invalid rows.
+
+### Resend / SendGrid
+- **What it does:** Sends transactional/marketing email over server-side HTTP APIs.
+- **Why selected:** Provider choice is configurable through `EMAIL_PROVIDER`; keys stay on the API server.
+- **Where used:** Email provider adapter, queue, campaign sends, webhook processing.
+- **Considerations:** Verified sender required; consent and suppression rechecked at send time; dedupe keys, approval, rate limits, unsubscribe links, and webhook signature verification are mandatory.
 
 ## 6. Authentication & Security
 
@@ -178,7 +191,7 @@
 |---|---|---|
 | Monorepo tooling | npm/pnpm workspaces | Phase 0 scaffolding |
 | Auth | httpOnly cookie tokens | ADR/security review |
-| Queue | None (Phase 1) | Automation/integration load requires async workers |
+| Queue | Process-local in-memory queues for large imports and bulk email | Restart safety or multi-instance scale requires durable jobs |
 | Cache | None (Phase 1) | Measured performance need |
-| File storage | Local dev / S3-compatible prod | Upload features implemented |
+| File storage | Uploaded files parsed in memory; no permanent object storage | File retention/attachments require object storage |
 | Observability | Basic logs first | Staging/production rollout |

@@ -58,6 +58,93 @@ enum ActivityType {
   SYSTEM
 }
 
+enum ImportJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum ImportRowStatus {
+  VALID
+  INVALID
+  DUPLICATE
+  IMPORTED
+  SKIPPED
+  FAILED
+}
+
+enum ImportResolution {
+  CREATE
+  UPDATE
+  SKIP
+}
+
+enum ImportTarget {
+  LEAD
+  CONTACT
+  COMPANY
+}
+
+enum EmailTemplateType {
+  INTRODUCTION
+  FOLLOW_UP
+  PRODUCT_INQUIRY
+  MEETING_REQUEST
+  CUSTOM
+}
+
+enum EmailTone {
+  PROFESSIONAL
+  FRIENDLY
+  CONCISE
+}
+
+enum CampaignStatus {
+  DRAFT
+  APPROVED
+  SENDING
+  SENT
+  PARTIALLY_SENT
+  FAILED
+  CANCELLED
+}
+
+enum CampaignRecipientStatus {
+  PENDING
+  QUEUED
+  SENT
+  DELIVERED
+  BOUNCED
+  FAILED
+  SKIPPED
+}
+
+enum EmailMessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  BOUNCED
+  FAILED
+  COMPLAINED
+}
+
+enum EmailEventType {
+  DELIVERED
+  BOUNCE
+  COMPLAINT
+  OPEN
+  CLICK
+  REPLY
+}
+
+enum SuppressionReason {
+  UNSUBSCRIBED
+  BOUNCE
+  COMPLAINT
+  MANUAL
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   name         String
@@ -77,6 +164,12 @@ model User {
   activities     Activity[] @relation("ActivityActor")
   notifications  Notification[]
   stageChanges   DealStageHistory[] @relation("StageChangedBy")
+  importJobs     ImportJob[]
+  emailTemplates EmailTemplate[]
+  campaigns      EmailCampaign[] @relation("CampaignCreator")
+  approvedCampaigns EmailCampaign[] @relation("CampaignApprover")
+  emailMessages  EmailMessage[]
+  auditLogs      AuditLog[]
 
   @@map("users")
 }
@@ -116,6 +209,9 @@ model Contact {
   companyId  String?   @map("company_id") @db.Uuid
   ownerId    String?   @map("owner_id") @db.Uuid
   notes      String?
+  marketingConsent Boolean @default(false) @map("marketing_consent")
+  consentUpdatedAt DateTime? @map("consent_updated_at")
+  unsubscribedAt   DateTime? @map("unsubscribed_at")
   archivedAt DateTime? @map("archived_at")
   createdAt  DateTime  @default(now()) @map("created_at")
   updatedAt  DateTime  @updatedAt @map("updated_at")
@@ -144,6 +240,9 @@ model Lead {
   priority     LeadPriority @default(MEDIUM)
   assignedToId String?      @map("assigned_to_id") @db.Uuid
   notes        String?
+  marketingConsent Boolean  @default(false) @map("marketing_consent")
+  consentUpdatedAt DateTime? @map("consent_updated_at")
+  unsubscribedAt   DateTime? @map("unsubscribed_at")
   archivedAt   DateTime?    @map("archived_at")
   createdAt    DateTime     @default(now()) @map("created_at")
   updatedAt    DateTime     @updatedAt @map("updated_at")
@@ -325,4 +424,211 @@ model Notification {
 
   @@index([userId, readAt, createdAt])
   @@map("notifications")
+}
+
+/// A smart CSV/XLSX import. Rows are staged here before an explicit execute call.
+model ImportJob {
+  id             String          @id @default(uuid()) @db.Uuid
+  fileName       String          @map("file_name")
+  fileType       String          @map("file_type")
+  fileSize       Int             @map("file_size")
+  status         ImportJobStatus @default(PENDING)
+  mapping        Json?
+  columnNames    Json            @map("column_names")
+  aiSuggested    Boolean         @default(false) @map("ai_suggested")
+  totalRows      Int             @default(0) @map("total_rows")
+  importedCount  Int             @default(0) @map("imported_count")
+  failedCount    Int             @default(0) @map("failed_count")
+  skippedCount   Int             @default(0) @map("skipped_count")
+  duplicateCount Int             @default(0) @map("duplicate_count")
+  createdById    String          @map("created_by_id") @db.Uuid
+  startedAt      DateTime?       @map("started_at")
+  completedAt    DateTime?       @map("completed_at")
+  error          String?
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  createdBy User        @relation(fields: [createdById], references: [id])
+  rows      ImportRow[]
+
+  @@index([createdById, createdAt])
+  @@index([status, createdAt])
+  @@map("import_jobs")
+}
+
+/// One staged row of an import job with validation results and resolution.
+model ImportRow {
+  id             String          @id @default(uuid()) @db.Uuid
+  importJobId    String          @map("import_job_id") @db.Uuid
+  rowNumber      Int             @map("row_number")
+  rawData        Json            @map("raw_data")
+  normalizedData Json            @map("normalized_data")
+  status         ImportRowStatus @default(VALID)
+  errors         Json            @default("[]")
+  resolution     ImportResolution @default(CREATE)
+  target         ImportTarget    @default(LEAD)
+  duplicateOfId  String?         @map("duplicate_of_id") @db.Uuid
+  entityId       String?         @map("entity_id") @db.Uuid
+  failureReason  String?         @map("failure_reason")
+  createdAt      DateTime        @default(now()) @map("created_at")
+  updatedAt      DateTime        @updatedAt @map("updated_at")
+
+  importJob ImportJob @relation(fields: [importJobId], references: [id], onDelete: Cascade)
+
+  @@unique([importJobId, rowNumber])
+  @@index([importJobId, status])
+  @@map("import_rows")
+}
+
+model EmailTemplate {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String
+  type        EmailTemplateType @default(CUSTOM)
+  tone        EmailTone        @default(PROFESSIONAL)
+  subject     String
+  body        String
+  description String?
+  isActive    Boolean          @default(true) @map("is_active")
+  createdById String           @map("created_by_id") @db.Uuid
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+
+  createdBy  User            @relation(fields: [createdById], references: [id])
+  campaigns  EmailCampaign[]
+
+  @@index([createdById, isActive])
+  @@map("email_templates")
+}
+
+model EmailCampaign {
+  id             String         @id @default(uuid()) @db.Uuid
+  name           String
+  status         CampaignStatus @default(DRAFT)
+  recipientType  String         @map("recipient_type")
+  templateId     String?        @map("template_id") @db.Uuid
+  templateType   EmailTemplateType? @map("template_type")
+  tone           EmailTone      @default(PROFESSIONAL)
+  subject        String
+  body           String
+  createdById    String         @map("created_by_id") @db.Uuid
+  approvedById   String?        @map("approved_by_id") @db.Uuid
+  approvedAt     DateTime?      @map("approved_at")
+  scheduledAt    DateTime?      @map("scheduled_at")
+  sentAt         DateTime?      @map("sent_at")
+  totalRecipients Int           @default(0) @map("total_recipients")
+  sentCount      Int            @default(0) @map("sent_count")
+  failedCount    Int            @default(0) @map("failed_count")
+  skippedCount   Int            @default(0) @map("skipped_count")
+  failureReason  String?        @map("failure_reason")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  createdBy  User                     @relation("CampaignCreator", fields: [createdById], references: [id])
+  approvedBy User?                    @relation("CampaignApprover", fields: [approvedById], references: [id])
+  template   EmailTemplate?           @relation(fields: [templateId], references: [id])
+  recipients EmailCampaignRecipient[]
+  messages   EmailMessage[]
+
+  @@index([createdById, createdAt])
+  @@index([status, createdAt])
+  @@map("email_campaigns")
+}
+
+model EmailCampaignRecipient {
+  id              String                  @id @default(uuid()) @db.Uuid
+  campaignId      String                  @map("campaign_id") @db.Uuid
+  recipientType   String                  @map("recipient_type")
+  recipientId     String                  @map("recipient_id") @db.Uuid
+  email           String
+  displayName     String?                 @map("display_name")
+  personalization Json                    @default("{}")
+  status          CampaignRecipientStatus @default(PENDING)
+  dedupeKey       String                  @unique @map("dedupe_key")
+  skipReason      String?                 @map("skip_reason")
+  providerId      String?                 @map("provider_id")
+  sentAt          DateTime?               @map("sent_at")
+  error           String?
+  createdAt       DateTime                @default(now()) @map("created_at")
+  updatedAt       DateTime                @updatedAt @map("updated_at")
+
+  campaign EmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, status])
+  @@index([email])
+  @@map("email_campaign_recipients")
+}
+
+model EmailMessage {
+  id             String            @id @default(uuid()) @db.Uuid
+  campaignId     String?           @map("campaign_id") @db.Uuid
+  recipientId    String?           @map("recipient_id") @db.Uuid
+  leadId         String?           @map("lead_id") @db.Uuid
+  contactId      String?           @map("contact_id") @db.Uuid
+  createdById    String            @map("created_by_id") @db.Uuid
+  fromEmail      String            @map("from_email")
+  toEmail        String            @map("to_email")
+  subject        String
+  body           String
+  status         EmailMessageStatus @default(QUEUED)
+  dedupeKey      String            @unique @map("dedupe_key")
+  providerId     String?           @map("provider_id")
+  error          String?
+  sentAt         DateTime?         @map("sent_at")
+  deliveredAt    DateTime?         @map("delivered_at")
+  bouncedAt      DateTime?         @map("bounced_at")
+  createdAt      DateTime          @default(now()) @map("created_at")
+  updatedAt      DateTime          @updatedAt @map("updated_at")
+
+  campaign  EmailCampaign?           @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  createdBy User                     @relation(fields: [createdById], references: [id])
+  events    EmailEvent[]
+
+  @@index([campaignId, createdAt])
+  @@index([toEmail, createdAt])
+  @@index([status, createdAt])
+  @@map("email_messages")
+}
+
+model EmailEvent {
+  id          String         @id @default(uuid()) @db.Uuid
+  messageId   String         @map("message_id") @db.Uuid
+  type        EmailEventType
+  payload     Json           @default("{}")
+  occurredAt  DateTime       @map("occurred_at")
+  createdAt   DateTime       @default(now()) @map("created_at")
+
+  message EmailMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId, occurredAt])
+  @@index([type, occurredAt])
+  @@map("email_events")
+}
+
+model EmailSuppression {
+  id        String            @id @default(uuid()) @db.Uuid
+  email     String            @unique
+  reason    SuppressionReason
+  source    String?
+  createdAt DateTime          @default(now()) @map("created_at")
+
+  @@index([reason, createdAt])
+  @@map("email_suppressions")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id") @db.Uuid
+  metadata   Json     @default("{}")
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([actorId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+  @@map("audit_logs")
 }

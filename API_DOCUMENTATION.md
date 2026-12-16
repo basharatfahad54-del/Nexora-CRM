@@ -1,6 +1,6 @@
 # Nexora CRM — API Documentation
 
-> **Status:** Partially implemented. Phase 1 auth, CRM, tasks, activities, dashboard, automation, and AI endpoints are implemented; advanced phases remain planned.
+> **Status:** Partially implemented. Phase 1 auth, CRM, tasks, activities, dashboard, automation, and AI endpoints are implemented. Smart CSV/XLSX import, grounded AI email generation, consent-aware sending, campaigns, history, suppressions, and signed unsubscribe/webhook endpoints are implemented; advanced reporting, integrations, and enterprise phases remain planned.
 > **Authoritative runtime spec:** Swagger/OpenAPI at `/api/docs`.  
 > **Rule:** No endpoint below is implemented unless explicitly marked as `Implemented`.
 
@@ -115,6 +115,9 @@ Implemented scope rule (single-workspace MVP):
 - Email/phone/URL normalized where applicable.
 
 ## 9. Rate Limiting
+
+Implemented:
+- Email queue: `EMAIL_RATE_LIMIT_PER_MINUTE` (default 20) limits provider requests per API process for individual sends, campaigns, and retries.
 
 Planned rate limits (tunable):
 - Auth endpoints: strict (e.g., 5-10/min/IP)
@@ -282,6 +285,59 @@ Create contact request:
 | PATCH | `/settings/profile` | Update profile | Authenticated | Planned |
 | GET | `/settings/workspace` | Get workspace settings | Admin | Planned |
 | PATCH | `/settings/workspace` | Update workspace settings | Admin | Planned |
+
+### 10.18 Smart Import (Implemented)
+| Method | Path | Description | Permission | Status |
+|---|---|---|---|---|
+| POST | `/imports/upload` | Multipart upload of CSV/XLSX; detects columns and stages preview rows | Authenticated + record scope | Implemented |
+| GET | `/imports` | List import jobs with pagination | Authenticated + owner scope | Implemented |
+| GET | `/imports/:id` | Get job, mapping, summary, and paginated staged rows | Authenticated + owner scope | Implemented |
+| PATCH | `/imports/:id/mapping` | Correct/unignore columns and revalidate rows | Authenticated + owner scope | Implemented |
+| POST | `/imports/:id/execute` | Execute approved rows with `resolutions` map | Authenticated + owner scope | Implemented |
+| GET | `/imports/:id/errors` | Download invalid/failed rows as a report payload | Authenticated + owner scope | Implemented |
+
+Upload fields: `file` (required, CSV/TXT/XLSX/XLS, max 10 MB, max 5,000 rows) and `target` (`LEAD`, `CONTACT`, or `COMPANY`; default `LEAD`). This is the only implemented multipart endpoint; all others use JSON.
+
+Behavior:
+- Headers are detected heuristically; unfamiliar headers can be sent to the shared server-side AI client for mapping suggestions and always require user review.
+- Staged rows are validated for email, phone, required fields, file-level duplicates, and existing CRM duplicates. Invalid rows are never written.
+- `resolutions` maps staged row IDs to `CREATE`, `UPDATE`, or `SKIP`. Execution uses a transaction and records an audit log.
+- Jobs with more than 100 rows use a process-local in-memory queue; status is available on `GET /imports/:id`.
+
+### 10.19 Email and Campaigns (Implemented behind provider configuration)
+| Method | Path | Description | Permission | Status |
+|---|---|---|---|---|
+| GET | `/email/status` | Provider/AI configuration status without exposing keys | Authenticated | Implemented |
+| GET | `/email/recipients` | Search consented leads/contacts with `type`, `search` | Authenticated + record scope | Implemented |
+| POST | `/email/generate` | Generate editable grounded draft from CRM facts | Authenticated + recipient scope | Implemented |
+| POST | `/email/send` | Queue one email; requires `confirm: true` | Authenticated + recipient scope | Implemented |
+| GET | `/email/campaigns` | List campaigns | Authenticated + creator scope | Implemented |
+| POST | `/email/campaigns` | Create draft campaign and stage recipients | Authenticated + recipient scope | Implemented |
+| GET | `/email/campaigns/:id` | Get campaign detail | Authenticated + creator scope | Implemented |
+| GET | `/email/campaigns/:id/preview` | Personalized preview of first 25 recipients | Authenticated + creator scope | Implemented |
+| PATCH | `/email/campaigns/:id` | Edit a draft campaign | Authenticated + creator scope | Implemented |
+| POST | `/email/campaigns/:id/approve` | Approve a draft (Admin/Manager only) | Admin/Manager | Implemented |
+| POST | `/email/campaigns/:id/send` | Queue approved campaign (Admin/Manager only) | Admin/Manager | Implemented |
+| POST | `/email/campaigns/:id/cancel` | Cancel pending/queued campaign sends | Admin/Manager | Implemented |
+| GET | `/email/messages` | Search message history with `status`, `search`, `campaignId` | Authenticated + creator scope | Implemented |
+| POST | `/email/messages/:id/retry` | Requeue a failed message after rechecks | Authenticated + creator scope | Implemented |
+| GET | `/email/templates` | List active/own templates | Authenticated | Implemented |
+| POST | `/email/templates` | Create template | Authenticated | Implemented |
+| PATCH | `/email/templates/:id` | Update template or active state | Owner/Admin/Manager | Implemented |
+| POST | `/email/consent` | Grant or revoke marketing consent | Authenticated + recipient scope | Implemented |
+| GET | `/email/suppressions` | List suppressed addresses | Authenticated | Implemented |
+| POST | `/email/suppressions` | Add suppression (Admin/Manager) | Admin/Manager | Implemented |
+| DELETE | `/email/suppressions/:email` | Remove suppression; consent still required | Admin/Manager | Implemented |
+| GET | `/email/unsubscribe` | Public signed unsubscribe link (`token` query) | Public, signed token | Implemented |
+| POST | `/email/webhooks/resend` | Resend/Svix delivery, bounce, and complaint events | Public, signature verified | Implemented |
+
+Safety rules:
+- Provider keys (`RESEND_API_KEY`, `SENDGRID_API_KEY`) and `EMAIL_FROM` are server-side only. Sending returns 503 with an actionable message until configured.
+- AI drafts are grounded in CRM fields only. Output containing invented numbers or unsupported-claim patterns is rejected and replaced with a deterministic CRM-only draft.
+- Every marketing body contains a signed unsubscribe link built from `APP_URL`/`NEXT_PUBLIC_APP_URL`.
+- Consent, suppression, valid email, and campaign state are rechecked at generation, campaign creation, approval, queue time, and retry.
+- Dedupe keys prevent the same one-off email on the same day and duplicate campaign messages. Provider webhook signatures and timestamps are verified; bounces/complaints suppress the address and revoke consent.
+- Bulk sends are rate-limited per API process and use a process-local in-memory queue, not durable infrastructure.
 
 ## 11. Security Notes
 

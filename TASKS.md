@@ -1,6 +1,6 @@
 # Nexora CRM — Master Task Checklist
 
-> **Status baseline:** The application is runnable with Phase 1 CRM APIs/UI, tasks, activities, and database-backed dashboard metrics. Current work adds company Customer 360, scoped timeline data, chart breakdowns, and repeatable synthetic demo data; see `PROJECT_STATUS.md` for verified results.
+> **Status baseline:** The application is runnable with Phase 1 CRM APIs/UI, tasks, activities, database-backed dashboard metrics, company Customer 360, smart CSV/XLSX import, grounded AI email drafting, consent-aware sending, campaigns, and email history. See `PROJECT_STATUS.md` for verified results and remaining deployment blockers.
 > **Rule:** Only mark a task `[x]` when implementation is verified (code + tests/checks + docs as applicable). Do not mark planned features as complete.
 
 ## Status Conventions
@@ -20,7 +20,10 @@
 | Database/Prisma | Implemented | PostgreSQL/Prisma schema and migrations; synthetic demo seed |
 | Auth/CRM features | Partial | Auth, CRM entities, task/activity APIs, scoped company Customer 360 |
 | Dashboard | Implemented | Database-backed metrics and charts, including lead status/source breakdowns with seeded local demo data |
-| Tests/CI | Partial | Jest service tests and CI workflow; integration/E2E coverage remains open |
+| Smart import | Implemented | CSV/XLSX upload, mapping, validation, duplicate resolution, transactional execution, error report, history |
+| AI email | Implemented | Grounded drafts from CRM facts, editable preview, deterministic fallback, no auto-send |
+| Email sending/campaigns | Implemented behind provider config | Consent/suppression checks, explicit approval, dedupe, queue, templates, history, webhooks, unsubscribe |
+| Tests/CI | Partial | 9 Jest suites / 31 tests pass; API integration and E2E coverage remains open |
 
 ---\
 
@@ -58,7 +61,7 @@
   - [ ] API lint is `tsc --noEmit` (eslint tooling not installable in this environment for API); web lint is normal ESLint
 - [x] **Typecheck job** (Status: Completed, Priority: High)
 - [x] **Test job (when tests exist)** (Status: Completed, Priority: High)
-  - [x] Jest unit tests (API): 4 suites, 16 tests passing
+  - [x] Jest unit tests (API): 9 suites, 31 tests passing
 - [x] **Build job** (Status: Completed, Priority: High)
   - [x] API `nest build` and web `next build` pass
 - [x] **Acceptance: CI runs on PRs and reports status**
@@ -157,7 +160,7 @@
 ### 1.11 Testing
 - [x] **Unit tests for business rules** (Status: Completed, Priority: High)
   - [x] Companies/Contacts/Leads service tests (duplicates, scoping, ownership)
-  - [x] Customer 360 scope and dashboard chart aggregation tests (5 API suites, 19 tests pass)
+  - [x] Customer 360 scope and dashboard chart aggregation tests (9 API suites, 31 tests pass)
 - [ ] **API integration tests (auth/CRUD/validation)** (Status: Not Started, Priority: Critical)
 - [ ] **Authorization tests (allow/deny)** (Status: Not Started, Priority: Critical)
 - [ ] **E2E test for Phase 1 demo journey** (Status: Not Started, Priority: High)
@@ -181,8 +184,12 @@
 - [ ] Deal health indicators (Status: Not Started, Priority: Medium)
 - [ ] Saved filters/views and advanced filtering (Status: Not Started, Priority: Medium)
 - [ ] Bulk actions with permission checks (Status: Not Started, Priority: Medium)
-- [ ] CSV import/export with validation and auditability (Status: Not Started, Priority: High)
-- [ ] Duplicate detection and assisted merge workflow (Status: Not Started, Priority: Medium)
+- [x] Smart CSV/XLSX import with validation, mapping corrections, duplicate resolution, error report, audit log, and history (Status: Completed, Priority: High)
+  - [x] AI-assisted mapping for unfamiliar headers with manual override; deterministic heuristic fallback
+  - [x] Background processing for imports over 100 rows (process-local in-memory queue)
+- [ ] CRM data export (Status: Not Started, Priority: High)
+- [x] Duplicate detection during import with create/update/skip resolution (Status: Completed, Priority: Medium)
+- [ ] Assisted merge workflow for existing CRM records (Status: Not Started, Priority: Medium)
 - [ ] Sales targets/quotas and performance reports (Status: Not Started, Priority: Medium)
 
 ---\
@@ -194,11 +201,13 @@
 - [x] AI backend module and provider abstraction (Status: Completed, Priority: Critical)
 - [x] AI Lead Summary (grounded, labeled, regenerable) (Status: Completed, Priority: Critical)
 - [x] AI Sales Email Draft (editable, no auto-send) (Status: Completed, Priority: Critical)
+- [x] Grounded AI email generator with CRM-only facts, shared server-side AI client, and no invented customer details (Status: Completed, Priority: Critical)
 - [x] AI permission/context guardrails (Status: Completed, Priority: Critical)
 - [ ] AI rate limits, usage logging, cost controls (Status: Not Started, Priority: High)
-- [ ] AI error handling/timeouts/fallback states (Status: Not Started, Priority: High)
-- [ ] Mocked AI tests (Status: Not Started, Priority: Critical)
-- [ ] Acceptance: AI outputs are grounded, safe, permission-aware, and user-controlled
+- [x] AI error handling/timeouts/fallback states (Status: Completed, Priority: High)
+  - [x] Deterministic CRM-only draft when the provider is unavailable, times out, or returns ungrounded output
+- [x] Mocked AI tests for grounded, rejected, and unavailable-provider output (Status: Completed, Priority: Critical)
+- [x] Acceptance: AI outputs are grounded, safe, permission-aware, and user-controlled
 
 ---\
 
@@ -219,13 +228,17 @@
 
 **Priority:** Medium | **Dependency:** Phase 1 + provider approvals | **Status:** Not Started
 
-- [ ] Email integration (OAuth/provider setup) (Status: Not Started, Priority: High)
+- [x] Server-side email provider integration (Resend or SendGrid, no browser keys) (Status: Completed, Priority: High)
+  - [x] Sending is disabled with a safe error until provider key and verified sender are configured
+- [ ] OAuth mailbox connection/provider setup UI (Status: Not Started, Priority: High)
 - [ ] Email sync and timeline association (Status: Not Started, Priority: High)
-- [ ] Email templates and drafts (Status: Not Started, Priority: Medium)
+- [x] Email templates, drafts, and editable AI generation (Status: Completed, Priority: Medium)
 - [ ] Calendar/meeting integration (Status: Not Started, Priority: Medium)
 - [ ] Call logging (Status: Not Started, Priority: Medium)
 - [ ] WhatsApp integration (official API, approved regions) (Status: Not Started, Priority: Medium)
-- [ ] Consent/unsubscribe tracking (Status: Not Started, Priority: High)
+- [x] Consent, unsubscribe links, and suppression list (Status: Completed, Priority: High)
+  - [x] Consent/suppression rechecked at creation, approval, queue time, and retry
+  - [x] Signed unsubscribe links point to the public frontend route; provider webhooks verify signatures
 
 ---\
 
@@ -233,7 +246,7 @@
 
 **Priority:** Medium | **Dependency:** Phase 5 foundations | **Status:** Not Started
 
-- [ ] Campaign management (Status: Not Started, Priority: Medium)
+- [x] Campaign management: recipient selection, templates, preview, approval, queue, history, statuses, and cancellation (Status: Completed, Priority: Medium)
 - [ ] Segmentation and saved audiences (Status: Not Started, Priority: Medium)
 - [ ] Lead capture forms/landing integrations (Status: Not Started, Priority: Medium)
 - [ ] Campaign attribution/reporting (Status: Not Started, Priority: High)
@@ -288,5 +301,7 @@
 | D-003 | Prisma schema location | Phase 0/1 DB | Resolved (`apps/api/prisma`) |
 | D-004 | Archive vs hard-delete policy | Data model/API | Resolved (soft archive) |
 | D-005 | Lead/contact name model (single vs first/last) | Schema/forms | Open |
-| D-006 | Email provider for password reset/inbox | Phase 1/5 | Open |
-| D-007 | AI provider/model/cost limits | Phase 3 | Open |
+| D-006 | Email provider for outbound CRM email | Phase 5/6 | Resolved (Resend or SendGrid via server-side HTTP APIs) |
+| D-007 | AI provider/model/cost limits | Phase 3 | Partially resolved (OpenAI model via env; usage/cost controls still open) |
+| D-008 | Queue durability for large imports and bulk email | Scale/reliability | Open (process-local in-memory queues; not durable across API restarts) |
+| D-009 | Vercel custom domain and public API base URL | Deployment | Blocked (credentials/network and domain name pending) |

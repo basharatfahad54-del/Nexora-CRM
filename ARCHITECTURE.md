@@ -1,7 +1,7 @@
 # Nexora CRM — System Architecture
 
 > **Status:** Implemented modular-monolith baseline with future extensions documented below.  
-> **Current repo state:** runnable Next.js web app, NestJS API, PostgreSQL/Prisma schema, migrations, and tests.  
+> **Current repo state:** runnable Next.js web app, NestJS API with auth/CRM/AI/import/email modules, PostgreSQL/Prisma schema and applied migrations, and passing Jest/build/typecheck checks.
 > **Style:** Modular monolith first. No microservices unless justified by real scale/operational needs.
 
 ## 1. Architecture Overview
@@ -29,6 +29,8 @@ flowchart LR
       TASKS[Tasks/Activities/Notifications]
       DASH[Dashboard/Reports]
       AI[AI Module]
+      IMPORT[Imports Module]
+      EMAIL[Email Module]
       AUTO[Automation Module]
       INTG[Integrations Module]
     end
@@ -42,15 +44,22 @@ flowchart LR
     AUTO --> DB
     INTG --> DB
     AI --> DB
+    IMPORT --> DB
+    EMAIL --> DB
 
     AI -->|Minimal context\nserver-side only| OAI[OpenAI API]
-    INTG --> EMAIL[Email Provider]
-    INTG --> CAL[Calendar Provider]
-    INTG --> WA[WhatsApp Provider\nOfficial API]
-    INTG --> WH[External Webhooks]
+    AI -->|Mapping suggestions| IMPORT
+    EMAIL -->|Server-side key only| PROVIDER[Resend / SendGrid]
+    EMAIL -->|Signed links| WEB
+    PROVIDER -->|Svix webhook| EMAIL
+    INTG --> CAL[Calendar Provider\nplanned]
+    INTG --> WA[WhatsApp Provider\nplanned]
+    INTG --> WH[External Webhooks\nplanned]
 
-    AUTO --> QUEUE[Future Queue/Worker\noptional, not Phase 1]
-    QUEUE --> DB
+    IMPORT --> LOCALQ[Process-local in-memory queues]
+    EMAIL --> LOCALQ
+    LOCALQ --> DB
+    AUTO --> FUTUREQ[Future durable Queue/Worker\nnot implemented]
 ```
 
 ## 3. Frontend Architecture
@@ -125,6 +134,8 @@ apps/api/
       notifications/
       dashboard/
       ai/
+      imports/
+      email/
       automation/
       integrations/
     prisma/
@@ -216,7 +227,7 @@ See [`API_DOCUMENTATION.md`](./API_DOCUMENTATION.md).
 
 ## 9. AI Integration Architecture
 
-AI is backend-only and permission-aware.
+AI is backend-only and permission-aware. A shared server-side `AiClientService` is used by the AI module, import header mapping, and grounded email drafting. If the provider is unavailable or output is ungrounded, callers fall back to deterministic CRM-only behavior and report the reason to the UI.
 
 ```mermaid
 sequenceDiagram
@@ -248,6 +259,14 @@ sequenceDiagram
 - Require user confirmation before sending messages or mutating records.
 - Handle timeouts/errors/invalid responses safely.
 - Mock provider in tests.
+
+## 9.1 Import and Email Architecture
+
+- **Imports module:** controller accepts multipart CSV/XLSX, service parses and stages rows, shared AI client may suggest mappings, the user reviews/corrects them, and execution writes through Prisma in a transaction with an audit log. Invalid rows are never written.
+- **Email module:** controller/service split; provider adapter uses server-side Resend or SendGrid HTTP APIs; generation service builds grounded drafts; queue service enforces consent, suppression, campaign state, and a per-process rate limit; webhook service verifies Svix signatures and records delivery events.
+- **User control:** one-off sends require `confirm: true`; campaigns require explicit approval; previews are shown before approval; no AI output is auto-sent.
+- **Consent boundary:** marketing consent defaults to false; signed unsubscribe links point to the public frontend; suppression is checked again at send time and retry.
+- **Queue boundary:** large imports and bulk email use process-local in-memory queues. They are observable but not durable across API restarts; durable jobs are a documented open decision.
 
 ## 10. Automation Architecture
 
@@ -351,7 +370,7 @@ flowchart TD
 - Scale with stateless API instances behind load balancer.
 - Use DB indexes and query optimization first.
 - Add caching/Redis only when measured need exists.
-- Add background workers/queue for heavy async jobs (imports, sync, AI batches) when needed.
+- Replace process-local queues with durable background workers for large imports, bulk email, sync, and AI batches when restart safety or multi-instance scale is required.
 - Keep module boundaries clean for possible future extraction.
 
 ## 18. Deployment Architecture (Planned)
@@ -367,6 +386,8 @@ flowchart LR
     API --> OAI[OpenAI API]
     API --> MON[Monitoring/Logs]
 ```
+
+Current deployment target for the web app is Vercel with root directory `apps/web`; the API remains a separate NestJS service. Vercel configuration builds only `apps/web` and must receive `NEXT_PUBLIC_API_BASE_URL` after the API has a public URL. Deployment was not completed in this environment because Vercel/GitHub network access was unavailable.
 
 ### Environment strategy
 - `development`: local/dev DB, synthetic seed data.

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   LayoutDashboard, Target, Users, Building2, Handshake, CheckSquare, BarChart3, Sparkles, Mail, Plug, UsersRound, ShieldCheck,
   Settings, Search, Bell, HelpCircle, ChevronLeft, ChevronRight, Menu, X, Plus, LogIn, UserPlus, LogOut,
+  UploadCloud, Megaphone,
 } from 'lucide-react';
 import { NAV_ITEMS } from '@/lib/config';
 import { apiFetch } from '@/lib/api';
@@ -15,7 +16,7 @@ const ICONS: Record<string, any> = {
   overview: LayoutDashboard, leads: Target, contacts: Users, companies: Building2, deals: Handshake,
   tasks: CheckSquare, reports: BarChart3,
   ai: Sparkles, email: Mail, integrations: Plug, team: UsersRound, audit: ShieldCheck, settings: Settings,
-  notifications: Bell, help: HelpCircle,
+  notifications: Bell, help: HelpCircle, import: UploadCloud, campaign: Megaphone,
 };
 function NavIcon({ name, className }: { name: string; className?: string }) { const I = ICONS[name] || LayoutDashboard; return <I className={className || 'h-4 w-4'} aria-hidden />; }
 
