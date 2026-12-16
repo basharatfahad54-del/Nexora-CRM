@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Target, Handshake, TrendingUp, DollarSign, Clock, CheckSquare, Plus, Activity, CalendarDays, Mail, Phone, Sparkles } from 'lucide-react';
+import { Target, Handshake, TrendingUp, DollarSign, Clock, CheckSquare, Plus, Activity, CalendarDays, Mail, Phone, Sparkles, RefreshCw } from 'lucide-react';
 import { apiFetch, formatCurrency, formatDate, relativeTime, initials, isUnauthorizedError } from '@/lib/api';
 
 type Summary = { totalLeads: number; qualifiedLeads: number; convertedLeads: number; conversionRate: number; leadsByStatus: { status: string; count: number }[]; leadsBySource: { source: string; count: number }[]; activeDeals: number; pipelineValue: number; wonRevenue: number; pendingTasks: number; };
@@ -37,7 +37,9 @@ function statusBadge(status?: string | null) {
 export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [live, setLive] = useState(false);
+  const [authRequired, setAuthRequired] = useState(false);
   const [error, setError] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
   const [summary, setSummary] = useState<Summary>({ totalLeads: 0, qualifiedLeads: 0, convertedLeads: 0, conversionRate: 0, leadsByStatus: [], leadsBySource: [], activeDeals: 0, pipelineValue: 0, wonRevenue: 0, pendingTasks: 0 });
   const [pipeline, setPipeline] = useState<PipelineData>({ pipeline: null, stages: [] });
   const [taskSummary, setTaskSummary] = useState<TaskSummary>({ pending: 0, completed: 0, cancelled: 0, overdue: 0 });
@@ -47,11 +49,17 @@ export default function DashboardPage() {
   const [userName, setUserName] = useState('');
 
   useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLive(false);
+    setAuthRequired(false);
+    setError('');
+
     (async () => {
       try {
         const me = await apiFetch<any>('/auth/me');
         const u = me?.data?.user || me?.data;
-        if (u?.name) setUserName(u.name);
+        if (active && u?.name) setUserName(u.name);
         const [s, p, t, l, d, a] = await Promise.all([
           apiFetch<any>('/dashboard/summary'),
           apiFetch<any>('/dashboard/pipeline'),
@@ -60,19 +68,32 @@ export default function DashboardPage() {
           apiFetch<any>('/deals?pageSize=5'),
           apiFetch<any>('/activities?pageSize=6'),
         ]);
+        if (!active) return;
         setSummary(s.data); setPipeline(p.data); setTaskSummary(t.data);
         setLeads(l.data || []);
         setDeals(d.data || []);
         setActivities(a.data || []);
         setLive(true);
       } catch (err) {
+        if (!active) return;
         setLive(false);
-        if (!isUnauthorizedError(err)) setError(err instanceof Error ? err.message : 'Unable to load dashboard data.');
-      } finally { setLoading(false); }
+        if (isUnauthorizedError(err)) setAuthRequired(true);
+        else setError(err instanceof Error ? err.message : 'Unable to load dashboard data.');
+      } finally {
+        if (active) setLoading(false);
+      }
     })();
-  }, []);
+    return () => { active = false; };
+  }, [refreshKey]);
 
   const maxStage = Math.max(1, ...pipeline.stages.map(s => s.value || s.count || 0));
+  const unavailableDetail = loading
+    ? 'Loading live data'
+    : authRequired
+      ? 'Sign in to view live data'
+      : error
+        ? 'Retry to reconnect'
+        : 'Live data unavailable';
 
   return (
     <div className="space-y-5">
@@ -81,7 +102,7 @@ export default function DashboardPage() {
         <div className="relative max-w-xl p-6 sm:p-8 lg:p-10">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan/20 bg-cyan/[0.07] px-2.5 py-1 text-[11px] font-medium tracking-wide text-cyan-200">
             <span className="h-1.5 w-1.5 rounded-full bg-cyan shadow-[0_0_10px_#00E5FF]" />
-            {live ? 'LIVE WORKSPACE' : 'SALES OVERVIEW'}
+            {live ? 'LIVE WORKSPACE' : authRequired ? 'SIGN IN REQUIRED' : error ? 'DATA UNAVAILABLE' : 'SALES OVERVIEW'}
           </div>
           <h1 className="max-w-lg text-[25px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[30px]">
             {userName ? `Welcome back, ${userName.split(' ')[0]}.` : 'Turn customer momentum into your next win.'}
@@ -96,13 +117,26 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {error && <div className="rounded-lg border border-rose-400/20 bg-rose-400/[0.06] px-4 py-3 text-[13px] text-rose-200">{error}</div>}
+      {authRequired && !loading && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-cyan-400/20 bg-cyan-400/[0.05] px-4 py-3 text-[13px] text-slate-200" role="status">
+          <span>Sign in to load live metrics, leads, deals, tasks, and activity.</span>
+          <Link href="/login" className="btn-secondary h-8 px-3 text-[12px]">Sign in</Link>
+        </div>
+      )}
+      {error && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-rose-400/20 bg-rose-400/[0.06] px-4 py-3 text-[13px] text-rose-200" role="alert">
+          <span>{error}</span>
+          <button type="button" className="btn-secondary h-8 px-3 text-[12px]" onClick={() => setRefreshKey(key => key + 1)} disabled={loading}>
+            <RefreshCw className="h-3.5 w-3.5" />Retry
+          </button>
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Total leads" value={loading ? '...' : live ? summary.totalLeads.toLocaleString() : '—'} icon={Target} detail={live ? `${summary.qualifiedLeads} qualified` : 'Live data unavailable'} accent="cyan" />
-        <StatCard label="Active deals" value={loading ? '...' : live ? summary.activeDeals.toLocaleString() : '—'} icon={Handshake} detail={live ? 'Open opportunities' : 'Live data unavailable'} accent="blue" />
-        <StatCard label="Pipeline value" value={loading ? '...' : live ? formatCurrency(summary.pipelineValue) : '—'} icon={TrendingUp} detail={live ? 'Across active deals' : 'Live data unavailable'} accent="violet" />
-        <StatCard label="Won revenue" value={loading ? '...' : live ? formatCurrency(summary.wonRevenue) : '—'} icon={DollarSign} detail={live ? `${summary.conversionRate}% lead conversion` : 'Live data unavailable'} accent="green" />
+        <StatCard label="Total leads" value={loading ? '...' : live ? summary.totalLeads.toLocaleString() : '—'} icon={Target} detail={live ? `${summary.qualifiedLeads} qualified` : unavailableDetail} accent="cyan" />
+        <StatCard label="Active deals" value={loading ? '...' : live ? summary.activeDeals.toLocaleString() : '—'} icon={Handshake} detail={live ? 'Open opportunities' : unavailableDetail} accent="blue" />
+        <StatCard label="Pipeline value" value={loading ? '...' : live ? formatCurrency(summary.pipelineValue) : '—'} icon={TrendingUp} detail={live ? 'Across active deals' : unavailableDetail} accent="violet" />
+        <StatCard label="Won revenue" value={loading ? '...' : live ? formatCurrency(summary.wonRevenue) : '—'} icon={DollarSign} detail={live ? `${summary.conversionRate}% lead conversion` : unavailableDetail} accent="green" />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -123,7 +157,7 @@ export default function DashboardPage() {
                 </div>
               );
             })}
-            {!loading && pipeline.stages.length === 0 && <p className="py-6 text-center text-[13px] text-slate-500">{live ? 'No pipeline data yet.' : 'Pipeline data is unavailable.'}</p>}
+            {!loading && pipeline.stages.length === 0 && <p className="py-6 text-center text-[13px] text-slate-500">{live ? 'No pipeline data yet. Create a deal to populate this chart.' : authRequired ? 'Sign in to view pipeline data.' : 'Pipeline data could not be loaded.'}</p>}
           </div>
         </div>
 
@@ -133,7 +167,7 @@ export default function DashboardPage() {
             <div><p className="text-[11px] text-slate-500">Total leads</p><p className="mt-1 text-[18px] font-semibold text-white">{live ? summary.totalLeads : '—'}</p></div>
             <div><p className="text-[11px] text-slate-500">Conversion rate</p><p className="mt-1 text-[18px] font-semibold text-white">{live ? `${summary.conversionRate}%` : '—'}</p></div>
           </div>
-          {!live ? <p className="py-4 text-center text-[12px] text-slate-500">Lead breakdown is unavailable.</p> : summary.totalLeads === 0 ? <p className="py-4 text-center text-[12px] text-slate-500">No leads to chart yet.</p> : (
+          {!live ? <p className="py-4 text-center text-[12px] text-slate-500">{loading ? 'Loading lead performance...' : authRequired ? 'Sign in to view lead performance.' : 'Lead performance could not be loaded.'}</p> : summary.totalLeads === 0 ? <p className="py-4 text-center text-[12px] text-slate-500">No leads to chart yet.</p> : (
             <div className="space-y-4">
               <div>
                 <h3 className="mb-2 text-[11px] font-medium uppercase tracking-wide text-slate-500">By status</h3>
@@ -175,7 +209,7 @@ export default function DashboardPage() {
                     <td className="text-right"><Link href="/leads" className="btn-ghost h-7 px-2 text-[12px]">Open</Link></td>
                   </tr>
                 ))}
-                {leads.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-slate-500">{loading ? 'Loading leads...' : live ? 'No leads yet.' : 'Lead data is unavailable.'}</td></tr>}
+                {leads.length === 0 && <tr><td colSpan={5} className="py-8 text-center text-slate-500">{loading ? 'Loading leads...' : live ? 'No leads yet.' : authRequired ? 'Sign in to view your leads.' : 'Lead data could not be loaded.'}</td></tr>}
               </tbody>
             </table>
           </div>
@@ -208,7 +242,7 @@ export default function DashboardPage() {
                 </div>
               );
             })}
-            {deals.length === 0 && <p className="py-6 text-center text-[13px] text-slate-500">{loading ? 'Loading deals...' : live ? 'No deals yet. Create one to start tracking revenue.' : 'Deal data is unavailable.'}</p>}
+            {deals.length === 0 && <p className="py-6 text-center text-[13px] text-slate-500">{loading ? 'Loading deals...' : live ? 'No deals yet. Create one to start tracking revenue.' : authRequired ? 'Sign in to view deals.' : 'Deal data could not be loaded.'}</p>}
           </div>
         </div>
 
@@ -229,7 +263,7 @@ export default function DashboardPage() {
                 </div>
               );
             })}
-            {activities.length === 0 && <p className="py-6 text-center text-[13px] text-slate-500">{loading ? 'Loading activity...' : live ? 'No recent activity.' : 'Activity data is unavailable.'}</p>}
+            {activities.length === 0 && <p className="py-6 text-center text-[13px] text-slate-500">{loading ? 'Loading activity...' : live ? 'No recent activity.' : authRequired ? 'Sign in to view recent activity.' : 'Activity could not be loaded.'}</p>}
           </div>
         </div>
       </div>

@@ -21,24 +21,34 @@ async function main() {
     throw new Error('Demo seed data cannot be written in production.');
   }
 
-  // Idempotent: clear previous synthetic demo records before recreating them.
-  await prisma.activity.deleteMany({});
-  await prisma.task.deleteMany({});
-  await prisma.dealStageHistory.deleteMany({});
-  await prisma.deal.deleteMany({});
-  await prisma.pipelineStage.deleteMany({});
-  await prisma.pipeline.deleteMany({});
-  await prisma.lead.deleteMany({});
-  await prisma.contact.deleteMany({});
-  await prisma.company.deleteMany({});
-  await prisma.emailCampaignRecipient.deleteMany({});
-  await prisma.emailMessage.deleteMany({});
-  await prisma.emailCampaign.deleteMany({});
-  await prisma.emailTemplate.deleteMany({});
-  await prisma.emailSuppression.deleteMany({});
-  await prisma.auditLog.deleteMany({});
-  await prisma.importRow.deleteMany({});
-  await prisma.importJob.deleteMany({});
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) throw new Error('DATABASE_URL must be set before running the demo seed.');
+  let databaseHost: string;
+  try {
+    databaseHost = new URL(databaseUrl).hostname.toLowerCase();
+  } catch {
+    throw new Error('DATABASE_URL must be a valid PostgreSQL URL before running the demo seed.');
+  }
+  if (!['localhost', '127.0.0.1', '::1', '[::1]'].includes(databaseHost)) {
+    throw new Error('Demo seed data is restricted to a local database.');
+  }
+
+  const existingCounts = await Promise.all([
+    prisma.user.count(),
+    prisma.company.count(),
+    prisma.contact.count(),
+    prisma.lead.count(),
+    prisma.pipeline.count(),
+    prisma.pipelineStage.count(),
+    prisma.deal.count(),
+    prisma.task.count(),
+    prisma.activity.count(),
+    prisma.emailTemplate.count(),
+  ]);
+  if (existingCounts.some((count) => count > 0)) {
+    console.info('Demo seed skipped: the database already contains CRM or user data.');
+    return;
+  }
 
   const passwordHash = await bcrypt.hash('Admin@12345', 10);
   const admin = await prisma.user.upsert({
