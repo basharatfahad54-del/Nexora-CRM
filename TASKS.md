@@ -23,7 +23,7 @@
 | Smart import | Implemented | CSV/XLSX upload, mapping, validation, duplicate resolution, transactional execution, error report, history |
 | AI email | Implemented | Grounded drafts from CRM facts, editable preview, deterministic fallback, no auto-send |
 | Email sending/campaigns | Implemented behind provider config | Consent/suppression checks, explicit approval, dedupe, queue, templates, history, webhooks, unsubscribe |
-| Tests/CI | Partial | 9 Jest suites / 31 tests pass; API integration and E2E coverage remains open |
+| Tests/CI | Partial | 9 Jest suites / 32 tests pass; API integration and E2E coverage remains open |
 
 ---\
 
@@ -61,7 +61,7 @@
   - [ ] API lint is `tsc --noEmit` (eslint tooling not installable in this environment for API); web lint is normal ESLint
 - [x] **Typecheck job** (Status: Completed, Priority: High)
 - [x] **Test job (when tests exist)** (Status: Completed, Priority: High)
-  - [x] Jest unit tests (API): 9 suites, 31 tests passing
+  - [x] Jest unit tests (API): 9 suites, 32 tests passing
 - [x] **Build job** (Status: Completed, Priority: High)
   - [x] API `nest build` and web `next build` pass
 - [x] **Acceptance: CI runs on PRs and reports status**
@@ -160,7 +160,7 @@
 ### 1.11 Testing
 - [x] **Unit tests for business rules** (Status: Completed, Priority: High)
   - [x] Companies/Contacts/Leads service tests (duplicates, scoping, ownership)
-  - [x] Customer 360 scope and dashboard chart aggregation tests (9 API suites, 31 tests pass)
+  - [x] Customer 360 scope and dashboard chart aggregation tests (9 API suites, 32 tests pass)
 - [ ] **API integration tests (auth/CRUD/validation)** (Status: Not Started, Priority: Critical)
 - [ ] **Authorization tests (allow/deny)** (Status: Not Started, Priority: Critical)
 - [ ] **E2E test for Phase 1 demo journey** (Status: Not Started, Priority: High)

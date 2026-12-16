@@ -237,7 +237,7 @@ Verified locally on 2026-12-16:
 
 - `npm run typecheck` — passed for API and web.
 - `npm run build` — passed; Next.js generated 29 routes.
-- `npm run test --workspace=@nexora/api` — 9 suites / 31 tests passed.
+- `npm run test --workspace=@nexora/api` — 9 suites / 32 tests passed.
 - `npx prisma migrate status` (from `apps/api`) — database schema up to date.
 - `npm run prisma:seed` — 10 companies, 15 contacts, 10 leads, 12 deals, 12 tasks, 7 activities.
 - Authenticated API smoke test — health, email status/recipients/generation, campaign create/approve, CSV upload/preview/execute, invalid unsubscribe token, and unsigned webhook behaved as designed.
