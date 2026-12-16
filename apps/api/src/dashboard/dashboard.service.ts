@@ -37,8 +37,6 @@ export class DashboardService {
           amount: true,
           status: true,
           expectedCloseDate: true,
-          company: { select: { name: true } },
-          stage: { select: { name: true } },
         },
       }),
       this.prisma.activity.findMany({
@@ -49,9 +47,6 @@ export class DashboardService {
           type: true,
           subject: true,
           createdAt: true,
-          actor: { select: { name: true } },
-          lead: { select: { name: true } },
-          deal: { select: { title: true } },
         },
       }),
     ]);
