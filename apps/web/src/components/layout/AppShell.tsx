@@ -49,7 +49,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       } catch (err) {
         if (mounted && err instanceof ApiError && err.status === 401) {
           setUser(null);
-          setAuthMode(prev => prev ?? 'signin');
         }
       } finally { if (mounted) setAuthChecked(true); }
     })();
@@ -59,7 +58,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     const onAuthRequired = () => {
       setUser(null);
       setAuthChecked(true);
-      setAuthMode(prev => prev ?? 'signin');
     };
     window.addEventListener(AUTH_REQUIRED_EVENT, onAuthRequired);
     return () => window.removeEventListener(AUTH_REQUIRED_EVENT, onAuthRequired);
