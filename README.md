@@ -1,0 +1,268 @@
+# Nexora CRM
+
+> **One Platform. Every Customer. Smarter Sales.**
+
+Nexora CRM is a modern, AI-powered Customer Relationship Management SaaS designed to help sales-driven teams manage leads, relationships, deals, tasks, and performance in one clear, trustworthy workspace.
+
+## Project Status
+
+**Current repository state (verified):**
+- Nexora has a runnable Next.js frontend and NestJS backend with PostgreSQL/Prisma.
+- Phase 1 auth, CRM entities, tasks, activities, dashboard metrics, basic automation, and AI endpoints have implementation evidence.
+- Advanced reports and integrations remain planned rather than represented by fake production data.
+
+## Vision
+
+Build a dependable, modern, extensible CRM that helps businesses manage the full customer lifecycle: capture prospects, qualify leads, build relationships, progress opportunities, close deals, communicate with customers, and understand business performance.
+
+Nexora is designed to be useful before impressive: reliable core CRM workflows first, then sales intelligence, AI, automation, communication, marketing, integrations, and enterprise capabilities in deliberate phases.
+
+## Key Features (Planned by Phase)
+
+### Core CRM (Phase 1 target)
+- Secure authentication and role-based access
+- User/team management (admin-managed)
+- Leads, contacts, and companies management
+- Deals and sales pipeline tracking with stage history
+- Tasks, follow-ups, and activity timeline
+- Dashboard with database-driven metrics
+- One safe, duplicate-protected basic sales automation
+
+### Future capabilities (Phases 2–8)
+- Sales intelligence (forecasting, scoring, saved views, import/export)
+- Nexora AI (grounded summaries, email drafts, insights)
+- Automation Studio (visual workflows, execution history)
+- Communication Hub (email/calendar/WhatsApp integrations)
+- Marketing and customer lifecycle (campaigns, segments, support)
+- Customization/integrations (custom fields, APIs, webhooks)
+- Enterprise readiness (multi-tenancy, SSO/MFA, billing, audit/compliance)
+
+## Product Modules
+
+| Module | Purpose | Status |
+|---|---|---|
+| Dashboard | Sales overview, database-backed metrics, and breakdown charts | Partially implemented |
+| Leads | Capture and qualify prospects | Implemented |
+| Contacts | Manage people records | Implemented |
+| Companies | Company records and permission-scoped Customer 360 | Implemented |
+| Deals & Pipelines | Track opportunities and stage history | Partially implemented |
+| Tasks & Activities | Follow-ups, task status, and activity history | Partially implemented |
+| Calendar | Meetings/follow-up scheduling (later) | Planned |
+| Notifications | In-app alerts | Planned |
+| Reports & Analytics | Performance and pipeline reporting | Planned |
+| Nexora AI | Grounded AI assistance | Partially implemented |
+| Automation Studio | Workflow automation | Partially implemented |
+| Communication Hub | Email/WhatsApp/call/meeting context | Planned |
+| Marketing | Campaigns and lifecycle | Planned |
+| Customer Support | Tickets and customer issues | Planned |
+| Team Management | Users, roles, assignments | Partially implemented |
+| Settings | Workspace/profile/settings | Planned |
+| Integrations | Third-party apps, API, webhooks | Planned |
+
+## Competitor Inspiration (Reference Only)
+
+Nexora learns from established products but must keep original UX, branding, and implementation:
+- **HubSpot:** approachable workflows, connected customer experience.
+- **Salesforce:** extensibility, permissions, enterprise depth.
+- **Pipedrive:** clear pipeline and sales activity focus.
+- **Zoho CRM:** broad business functionality.
+- **Attio:** modern, flexible data workspace clarity.
+- **Freshsales:** AI-assisted sales workflows.
+
+## Technology Stack
+
+### Frontend
+- Next.js 14 App Router (React 18, TypeScript)
+- Tailwind CSS
+- Lucide icons and Nexora design tokens
+
+### Backend
+- NestJS (TypeScript)
+- REST API + Swagger/OpenAPI
+
+### Database
+- PostgreSQL
+- Prisma ORM
+
+### AI
+- OpenAI API (backend-only integration)
+
+### Testing / Quality
+- Jest (unit/integration)
+- Playwright (E2E, where appropriate)
+- ESLint + Prettier
+
+See [`TECH_STACK.md`](./TECH_STACK.md) for implementation details and planned additions.
+
+## Project Structure
+
+### Current structure
+```text
+Nexora CRM/
+├── AGENTS.md
+├── API_DOCUMENTATION.md
+├── ARCHITECTURE.md
+├── DATABASE.md
+├── PRD.md
+├── README.md
+├── TASKS.md
+├── TECH_STACK.md
+├── phase.md
+├── apps/
+│   ├── api/                 # NestJS API and Prisma schema/migrations/seed
+│   └── web/                 # Next.js App Router frontend
+├── docker-compose.yml       # Local PostgreSQL
+├── package.json             # npm workspaces and root commands
+└── .env.example             # Safe local configuration template
+```
+
+## Installation Requirements
+
+- Node.js 20 or newer and npm
+- PostgreSQL 16 locally, or Docker Desktop to run the included compose service
+- Git
+
+## Local Development Setup
+
+1. Install packages from the repository root with `npm install`.
+2. Start local PostgreSQL with `docker compose up -d postgres`, or use an existing PostgreSQL 16 database.
+3. Copy `.env.example` to `apps/api/.env` and set a strong local `AUTH_SECRET` and a valid `DATABASE_URL`. The frontend defaults to `http://localhost:4000/v1`; set `NEXT_PUBLIC_API_BASE_URL` only when using a different API URL.
+4. Generate the Prisma client and apply migrations from the repository root:
+
+```powershell
+npm run prisma:generate
+npm run prisma:migrate
+npm run prisma:seed
+```
+
+5. Start the API and frontend in separate terminals:
+
+```powershell
+npm run dev:api
+npm run dev:web
+```
+
+The API listens on `http://localhost:4000/v1`; Swagger is at `http://localhost:4000/api/docs`. The web app runs at `http://localhost:3000`.
+
+The development seed creates synthetic, repeatable companies, contacts, leads, deals, tasks, and activities so the dashboard charts and Customer 360 pages have data. Demo credentials are `admin@nexora.local / Admin@12345` and `rep@nexora.local / Rep@12345`; use them only in a local development database. The seed refuses to run when `NODE_ENV=production`.
+
+## Environment Configuration
+
+Use [`.env.example`](./.env.example) as the safe template.
+
+- Never commit real secrets.
+- Keep frontend and backend secrets separate.
+- Never expose `OPENAI_API_KEY` or other server secrets to the browser.
+- Use server-side secrets only for DB, auth, AI, email, and integration credentials.
+
+## Database Setup
+
+- **Engine:** PostgreSQL
+- **ORM:** Prisma
+- **Source of truth:** [`apps/api/prisma/schema.prisma`](./apps/api/prisma/schema.prisma)
+- **Migrations:** Prisma migrations committed to source control
+- **Seed data:** idempotent, synthetic development/demo data only
+
+```bash
+npm run prisma:generate
+npm run prisma:migrate
+npm run prisma:seed
+```
+
+## Prisma Migrations
+
+- Create migrations for every schema change.
+- Review migration SQL before applying to shared environments.
+- Never edit applied migrations.
+- Use expand/contract patterns for breaking schema changes.
+- Back up data before destructive production migrations.
+
+## Database Seeding
+
+The seed creates development accounts, a default pipeline, and deterministic sample CRM records. Re-running it does not create duplicate demo records. It is intentionally blocked in production.
+
+No real customer data. No real credentials.
+
+## Frontend Commands
+
+```bash
+npm run dev:web
+npm run build:web
+npm run typecheck --workspace=apps/web
+npm run lint --workspace=apps/web
+```
+
+## Backend Commands
+
+```bash
+npm run dev:api
+npm run build:api
+npm run typecheck --workspace=apps/api
+npm run test:api
+```
+
+## Testing Instructions
+
+- API unit tests use Jest: `npm run test:api`.
+- TypeScript checks: `npm run typecheck`.
+- Production builds: `npm run build`.
+- API integration and Playwright E2E coverage are still in progress.
+
+## API Documentation
+
+- API contracts: [`API_DOCUMENTATION.md`](./API_DOCUMENTATION.md)
+- Runtime Swagger/OpenAPI: `http://localhost:4000/api/docs`.
+- Rule: implemented endpoints must be documented in Swagger and reflected in `API_DOCUMENTATION.md`.
+
+## Development Phases
+
+The roadmap is defined in [`phase.md`](./phase.md) and tracked in [`TASKS.md`](./TASKS.md).
+
+- **Phase 0:** Discovery and Foundation
+- **Phase 1:** Core CRM Engine
+- **Phase 2:** Sales Intelligence
+- **Phase 3:** Nexora AI
+- **Phase 4:** Automation Studio
+- **Phase 5:** Communication Hub
+- **Phase 6:** Marketing and Customer Lifecycle
+- **Phase 7:** Customization and Integrations
+- **Phase 8:** Enterprise Readiness
+
+## Security Considerations
+
+- Backend-enforced authentication and authorization on every protected endpoint.
+- Password hashing with a modern algorithm (e.g., Argon2/bcrypt; finalized in Phase 0).
+- Input validation on all API boundaries.
+- No secrets in source control; use `.env` locally and secret managers in deployment.
+- Rate limiting on sensitive endpoints (auth, password reset, AI).
+- Secure cookie/token handling and CSRF considerations per auth strategy.
+- Least-privilege integration access.
+- Auditability for sensitive operations (especially automations/integrations/admin actions).
+- Synthetic data only in development.
+
+## Contribution Guidelines
+
+1. Read `AGENTS.md`, `phase.md`, and relevant docs before changing code.
+2. Create a focused branch for the work.
+3. Keep changes small and end-to-end.
+4. Do not commit secrets or real customer data.
+5. Add/update tests for behavior changes.
+6. Update documentation when contracts/architecture change.
+7. Use clear commit messages and PR descriptions.
+8. Do not mark roadmap items complete without verification.
+
+## Future Roadmap
+
+See [`phase.md`](./phase.md) and [`TASKS.md`](./TASKS.md) for the roadmap. Phase 1 is in progress; Customer 360 is implemented for company accounts, while its broader milestone acceptance criteria remain open.
+
+## Related Documents
+
+- [`phase.md`](./phase.md) — Product vision and phase roadmap (primary baseline)
+- [`AGENTS.md`](./AGENTS.md) — AI/development operating rules and UI/UX system
+- [`PRD.md`](./PRD.md) — Product requirements
+- [`ARCHITECTURE.md`](./ARCHITECTURE.md) — System architecture
+- [`TECH_STACK.md`](./TECH_STACK.md) — Technology decisions
+- [`DATABASE.md`](./DATABASE.md) — Data model
+- [`API_DOCUMENTATION.md`](./API_DOCUMENTATION.md) — API contracts
+- [`TASKS.md`](./TASKS.md) — Execution checklist
+- [`.env.example`](./.env.example) — Safe environment template

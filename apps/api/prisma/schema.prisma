@@ -1,0 +1,328 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  SALES_MANAGER
+  SALES_REP
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  CONVERTED
+  LOST
+}
+
+enum LeadPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum LeadSource {
+  WEBSITE
+  REFERRAL
+  SOCIAL_MEDIA
+  CAMPAIGN
+  IMPORT
+  MANUAL
+  OTHER
+}
+
+enum DealStatus {
+  OPEN
+  WON
+  LOST
+}
+
+enum TaskStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+enum ActivityType {
+  NOTE
+  CALL
+  MEETING
+  EMAIL
+  TASK
+  SYSTEM
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         Role     @default(SALES_REP)
+  isActive     Boolean  @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  ownedLeads     Lead[]     @relation("LeadOwner")
+  ownedContacts  Contact[]  @relation("ContactOwner")
+  ownedCompanies Company[]  @relation("CompanyOwner")
+  ownedDeals     Deal[]     @relation("DealOwner")
+  assignedTasks  Task[]     @relation("TaskAssignee")
+  activities     Activity[] @relation("ActivityActor")
+  notifications  Notification[]
+  stageChanges   DealStageHistory[] @relation("StageChangedBy")
+
+  @@map("users")
+}
+
+model Company {
+  id         String    @id @default(uuid()) @db.Uuid
+  name       String
+  website    String?
+  industry   String?
+  phone      String?
+  address    String?
+  notes      String?
+  ownerId    String?   @map("owner_id") @db.Uuid
+  archivedAt DateTime? @map("archived_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  owner    User?     @relation("CompanyOwner", fields: [ownerId], references: [id])
+  contacts Contact[]
+  leads    Lead[]
+  deals    Deal[]
+  tasks    Task[]
+  activities Activity[]
+
+  @@index([name])
+  @@index([ownerId, archivedAt])
+  @@map("companies")
+}
+
+model Contact {
+  id         String    @id @default(uuid()) @db.Uuid
+  firstName  String    @map("first_name")
+  lastName   String    @map("last_name")
+  email      String?
+  phone      String?
+  jobTitle   String?   @map("job_title")
+  companyId  String?   @map("company_id") @db.Uuid
+  ownerId    String?   @map("owner_id") @db.Uuid
+  notes      String?
+  archivedAt DateTime? @map("archived_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  company    Company?   @relation(fields: [companyId], references: [id])
+  owner      User?      @relation("ContactOwner", fields: [ownerId], references: [id])
+  deals      Deal[]
+  tasks      Task[]
+  activities Activity[]
+
+  @@index([companyId, archivedAt, createdAt])
+  @@index([ownerId])
+  @@index([email])
+  @@map("contacts")
+}
+
+model Lead {
+  id           String       @id @default(uuid()) @db.Uuid
+  name         String
+  email        String?
+  phone        String?
+  companyName  String?      @map("company_name")
+  companyId    String?      @map("company_id") @db.Uuid
+  source       LeadSource   @default(MANUAL)
+  status       LeadStatus   @default(NEW)
+  priority     LeadPriority @default(MEDIUM)
+  assignedToId String?      @map("assigned_to_id") @db.Uuid
+  notes        String?
+  archivedAt   DateTime?    @map("archived_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+
+  assignedTo User?      @relation("LeadOwner", fields: [assignedToId], references: [id])
+  company    Company?   @relation(fields: [companyId], references: [id])
+  deals      Deal[]
+  tasks      Task[]
+  activities Activity[]
+
+  @@index([assignedToId])
+  @@index([companyId, archivedAt, createdAt])
+  @@index([status])
+  @@index([priority])
+  @@index([source])
+  @@index([createdAt])
+  @@map("leads")
+}
+
+model Pipeline {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  isDefault Boolean  @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  stages PipelineStage[]
+  deals  Deal[]
+
+  @@map("pipelines")
+}
+
+model PipelineStage {
+  id         String   @id @default(uuid()) @db.Uuid
+  pipelineId String   @map("pipeline_id") @db.Uuid
+  name       String
+  position   Int
+  isWon      Boolean  @default(false) @map("is_won")
+  isLost     Boolean  @default(false) @map("is_lost")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  pipeline Pipeline @relation(fields: [pipelineId], references: [id], onDelete: Cascade)
+  deals    Deal[]
+  fromHistory DealStageHistory[] @relation("FromStage")
+  toHistory   DealStageHistory[] @relation("ToStage")
+
+  @@unique([pipelineId, position])
+  @@index([pipelineId])
+  @@map("pipeline_stages")
+}
+
+model Deal {
+  id                String     @id @default(uuid()) @db.Uuid
+  title             String
+  leadId            String?    @map("lead_id") @db.Uuid
+  companyId         String?    @map("company_id") @db.Uuid
+  contactId         String?    @map("contact_id") @db.Uuid
+  pipelineId        String     @map("pipeline_id") @db.Uuid
+  stageId           String     @map("stage_id") @db.Uuid
+  amount            Decimal?   @db.Decimal(14, 2)
+  currencyCode      String     @default("USD") @map("currency_code")
+  expectedCloseDate DateTime?  @map("expected_close_date")
+  ownerId           String?    @map("owner_id") @db.Uuid
+  status            DealStatus @default(OPEN)
+  notes             String?
+  archivedAt        DateTime?  @map("archived_at")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  lead     Lead?         @relation(fields: [leadId], references: [id])
+  company  Company?      @relation(fields: [companyId], references: [id])
+  contact  Contact?      @relation(fields: [contactId], references: [id])
+  pipeline Pipeline      @relation(fields: [pipelineId], references: [id])
+  stage    PipelineStage @relation(fields: [stageId], references: [id])
+  owner    User?         @relation("DealOwner", fields: [ownerId], references: [id])
+  tasks    Task[]
+  activities Activity[]
+  stageHistory DealStageHistory[]
+
+  @@index([ownerId])
+  @@index([stageId])
+  @@index([pipelineId])
+  @@index([companyId, archivedAt, createdAt])
+  @@index([status])
+  @@index([expectedCloseDate])
+  @@map("deals")
+}
+
+model DealStageHistory {
+  id          String   @id @default(uuid()) @db.Uuid
+  dealId      String   @map("deal_id") @db.Uuid
+  fromStageId String?  @map("from_stage_id") @db.Uuid
+  toStageId   String   @map("to_stage_id") @db.Uuid
+  changedById String?  @map("changed_by_id") @db.Uuid
+  changedAt   DateTime @default(now()) @map("changed_at")
+  note        String?
+
+  deal      Deal           @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  fromStage PipelineStage? @relation("FromStage", fields: [fromStageId], references: [id])
+  toStage   PipelineStage  @relation("ToStage", fields: [toStageId], references: [id])
+  changedBy User?          @relation("StageChangedBy", fields: [changedById], references: [id])
+
+  @@index([dealId, changedAt])
+  @@map("deal_stage_history")
+}
+
+model Task {
+  id           String     @id @default(uuid()) @db.Uuid
+  title        String
+  description  String?
+  dueAt        DateTime?  @map("due_at")
+  status       TaskStatus @default(PENDING)
+  assignedToId String     @map("assigned_to_id") @db.Uuid
+  leadId       String?    @map("lead_id") @db.Uuid
+  contactId    String?    @map("contact_id") @db.Uuid
+  companyId    String?    @map("company_id") @db.Uuid
+  dealId       String?    @map("deal_id") @db.Uuid
+  completedAt  DateTime?  @map("completed_at")
+  archivedAt   DateTime?  @map("archived_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  assignedTo User     @relation("TaskAssignee", fields: [assignedToId], references: [id])
+  lead       Lead?    @relation(fields: [leadId], references: [id])
+  contact    Contact? @relation(fields: [contactId], references: [id])
+  company    Company? @relation(fields: [companyId], references: [id])
+  deal       Deal?    @relation(fields: [dealId], references: [id])
+
+  @@index([assignedToId])
+  @@index([status])
+  @@index([dueAt])
+  @@index([companyId, archivedAt, createdAt])
+  @@index([leadId])
+  @@index([contactId])
+  @@index([dealId])
+  @@map("tasks")
+}
+
+model Activity {
+  id         String       @id @default(uuid()) @db.Uuid
+  type       ActivityType @default(NOTE)
+  subject    String?
+  body       String?
+  actorId    String?      @map("actor_id") @db.Uuid
+  leadId     String?      @map("lead_id") @db.Uuid
+  contactId  String?      @map("contact_id") @db.Uuid
+  companyId  String?      @map("company_id") @db.Uuid
+  dealId     String?      @map("deal_id") @db.Uuid
+  occurredAt DateTime     @default(now()) @map("occurred_at")
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  actor   User?    @relation("ActivityActor", fields: [actorId], references: [id])
+  lead    Lead?    @relation(fields: [leadId], references: [id])
+  contact Contact? @relation(fields: [contactId], references: [id])
+  company Company? @relation(fields: [companyId], references: [id])
+  deal    Deal?    @relation(fields: [dealId], references: [id])
+
+  @@index([leadId, occurredAt])
+  @@index([contactId, occurredAt])
+  @@index([companyId, occurredAt])
+  @@index([dealId, occurredAt])
+  @@map("activities")
+}
+
+model Notification {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  type       String
+  title      String
+  body       String?
+  entityType String?   @map("entity_type")
+  entityId   String?   @map("entity_id") @db.Uuid
+  readAt     DateTime? @map("read_at")
+  dedupeKey  String?   @unique @map("dedupe_key")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
