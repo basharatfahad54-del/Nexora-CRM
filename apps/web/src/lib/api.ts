@@ -21,7 +21,7 @@ export const API_BASE =
 export const AUTH_REQUIRED_EVENT = 'nexora:auth-required';
 const AUTH_REQUIRED_MESSAGE = 'Sign in to view live data.';
 const API_NOT_CONFIGURED_MESSAGE =
-  'Backend API URL is not configured. Set NEXT_PUBLIC_API_BASE_URL to your deployed API URL ending in /v1.';
+  'Backend API URL is not configured. Set API_PROXY_TARGET for the same-origin proxy or NEXT_PUBLIC_API_BASE_URL to a deployed API URL ending in /v1.';
 
 const AUTH_ENDPOINTS = new Set(['/auth/login', '/auth/register']);
 

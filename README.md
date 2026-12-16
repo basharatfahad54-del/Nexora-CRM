@@ -249,7 +249,7 @@ Verified locally on 2026-12-16:
 The intended frontend deployment is Vercel, frontend-only:
 
 1. Set the Vercel project root directory to `apps/web`. `apps/web/vercel.json` uses the Next.js preset with `npm run build` and output `.next`; it does not build the NestJS API.
-2. Deploy the NestJS API separately. To keep cookie authentication same-origin, set Vercel's server-side `API_PROXY_TARGET` to the API's public `/v1` URL and `NEXT_PUBLIC_API_BASE_URL` to `/_backend/v1`. The rewrite in `apps/web/next.config.mjs` forwards those requests to the API. The frontend's localhost API fallback is development-only; production builds show an explicit configuration error if the URL is missing or points to localhost.
+2. Deploy the NestJS API separately. To keep cookie authentication same-origin, set Vercel's server-side `API_PROXY_TARGET` to the API's public `/v1` URL. The rewrite in `apps/web/next.config.mjs` forwards `/_backend/v1` requests to the API, and the frontend automatically uses that proxy unless `NEXT_PUBLIC_API_BASE_URL` is explicitly set. The frontend's localhost API fallback is development-only; production builds show an explicit configuration error if neither API setting is configured.
 3. Configure the API host with a valid PostgreSQL `DATABASE_URL` (not a Neon CLI command), `AUTH_SECRET`, and `CORS_ORIGIN` set to the frontend's exact origin.
 4. Set `NEXT_PUBLIC_APP_URL` to the custom domain after it is assigned.
 5. On the API server, set `APP_URL` to the same custom domain so unsubscribe links resolve on the public frontend.
