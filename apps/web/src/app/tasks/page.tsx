@@ -1,11 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Plus, CheckCircle2 } from 'lucide-react';
-import { apiFetch, formatDate } from '@/lib/api';
+import { apiFetch, formatDate, isUnauthorizedError } from '@/lib/api';
 type Task = { id:string; title:string; status:string; dueAt?:string|null; priority?:string|null };
 export default function TasksPage(){
   const [items,setItems]=useState<Task[]>([]); const [loading,setLoading]=useState(true); const [title,setTitle]=useState(''); const [error,setError]=useState('');
-  async function load(){ setLoading(true); setError(''); try{ const r=await apiFetch<any>('/tasks'); setItems(r.data||[]);} catch(err){ setItems([]); setError(err instanceof Error?err.message:'Unable to load tasks.');} finally{ setLoading(false);} }
+  async function load(){ setLoading(true); setError(''); try{ const r=await apiFetch<any>('/tasks'); setItems(r.data||[]);} catch(err){ setItems([]); if (!isUnauthorizedError(err)) setError(err instanceof Error?err.message:'Unable to load tasks.');} finally{ setLoading(false);} }
   useEffect(()=>{ void load(); },[]);
   async function add(e:React.FormEvent){ e.preventDefault(); if(!title.trim()) return; setError(''); try{ await apiFetch('/tasks',{method:'POST', body: JSON.stringify({title, status:'PENDING'})}); setTitle(''); await load(); } catch(err){ setError(err instanceof Error?err.message:'Sign in to create tasks.'); } }
   async function toggle(t:Task){ try{ await apiFetch('/tasks/'+t.id,{method:'PATCH', body: JSON.stringify({status: t.status==='COMPLETED'?'PENDING':'COMPLETED'})}); await load(); } catch(err){ setError(err instanceof Error?err.message:'Update failed.'); } }

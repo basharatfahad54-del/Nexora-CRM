@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Search, Pencil, Archive, RotateCcw, X, Building2 } from 'lucide-react';
 import Link from 'next/link';
-import { apiFetch, relativeTime } from '@/lib/api';
+import { apiFetch, relativeTime, isUnauthorizedError } from '@/lib/api';
 type Company = { id:string; name:string; website?:string|null; industry?:string|null; phone?:string|null; address?:string|null; notes?:string|null; createdAt:string; archivedAt?:string|null };
 type ListRes = { success:boolean; data: Company[]; meta?: { total:number } };
 const empty = { name:'', website:'', industry:'', phone:'', address:'', notes:'' };
@@ -10,7 +10,7 @@ export default function CompaniesPage() {
   const [items, setItems] = useState<Company[]>([]); const [search, setSearch] = useState(''); const [loading, setLoading] = useState(true);
   const [error, setError] = useState(''); const [notice, setNotice] = useState(''); const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(empty); const [editingId, setEditingId] = useState<string|null>(null);
-  const load = useCallback(async (q='') => { setLoading(true); setError(''); try { const p = new URLSearchParams(); if(q) p.set('search', q); const res = await apiFetch<ListRes>('/companies?' + p.toString()); setItems(res.data); } catch (err) { setItems([]); setError(err instanceof Error ? err.message : 'Unable to load companies.'); } finally { setLoading(false); } }, []);
+  const load = useCallback(async (q='') => { setLoading(true); setError(''); try { const p = new URLSearchParams(); if(q) p.set('search', q); const res = await apiFetch<ListRes>('/companies?' + p.toString()); setItems(res.data); } catch (err) { setItems([]); if (!isUnauthorizedError(err)) setError(err instanceof Error ? err.message : 'Unable to load companies.'); } finally { setLoading(false); } }, []);
   useEffect(()=>{ void load(search); }, [search, load]);
   function startCreate(){ setEditingId(null); setForm(empty); setShowForm(true); }
   function startEdit(c: Company){ setEditingId(c.id); setForm({ name:c.name, website:c.website||'', industry:c.industry||'', phone:c.phone||'', address:c.address||'', notes:c.notes||'' }); setShowForm(true); }

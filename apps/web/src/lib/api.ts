@@ -1,9 +1,28 @@
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status: number) { super(message); this.status = status; }
+  path?: string;
+  constructor(message: string, status: number, path?: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.path = path;
+  }
 }
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000/v1';
+export const AUTH_REQUIRED_EVENT = 'nexora:auth-required';
+const AUTH_REQUIRED_MESSAGE = 'Sign in to view live data.';
+
+const AUTH_ENDPOINTS = new Set(['/auth/login', '/auth/register']);
+
+function friendlyErrorMessage(status: number, message: string): string {
+  if (status === 401 && message.toLowerCase() === 'unauthorized') return AUTH_REQUIRED_MESSAGE;
+  return message;
+}
+
+export function isUnauthorizedError(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 401;
+}
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const isFormData = typeof FormData !== 'undefined' && init?.body instanceof FormData;
@@ -17,7 +36,12 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   });
   const json = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new ApiError(json?.error?.message || json?.message || `Request failed (${res.status})`, res.status);
+    const rawMessage = json?.error?.message || json?.message || `Request failed (${res.status})`;
+    const message = friendlyErrorMessage(res.status, rawMessage);
+    if (res.status === 401 && !AUTH_ENDPOINTS.has(path) && typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(AUTH_REQUIRED_EVENT, { detail: { path } }));
+    }
+    throw new ApiError(message, res.status, path);
   }
   return json as T;
 }

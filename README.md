@@ -138,14 +138,15 @@ npm run prisma:migrate
 npm run prisma:seed
 ```
 
-5. Start the API and frontend in separate terminals:
+5. Start both services together from one terminal:
 
 ```powershell
-npm run dev:api
-npm run dev:web
+npm run dev
 ```
 
-The API listens on `http://localhost:4000/v1`; Swagger is at `http://localhost:4000/api/docs`. The web app runs at `http://localhost:3000`.
+`npm run dev` starts the API and frontend as child processes and stops both together with Ctrl+C. On Windows, the previous shell `&` form started the API first and blocked the web app, so use the combined script. You can still start services separately with `npm run dev:api` and `npm run dev:web` in separate terminals.
+
+The API listens on `http://localhost:4000/v1`; Swagger is at `http://localhost:4000/api/docs`. The web app runs at `http://localhost:3000`. Open `http://localhost:3000` and sign in with a seeded account; protected pages automatically open the sign-in dialog when the API returns 401.
 
 The development seed creates synthetic, repeatable companies, contacts, leads, deals, tasks, and activities so the dashboard charts and Customer 360 pages have data. Seeded leads and contacts have explicit marketing consent for local email workflow testing. Demo credentials are `admin@nexora.local / Admin@12345` and `rep@nexora.local / Admin@12345`; use them only in a local development database. The seed refuses to run when `NODE_ENV=production`.
 

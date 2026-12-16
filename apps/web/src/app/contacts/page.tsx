@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { Plus, Search, Pencil, Archive, RotateCcw, X, Users } from 'lucide-react';
-import { apiFetch, relativeTime, initials } from '@/lib/api';
+import { apiFetch, relativeTime, initials, isUnauthorizedError } from '@/lib/api';
 type Contact = { id:string; firstName:string; lastName:string; email?:string|null; phone?:string|null; jobTitle?:string|null; company?:{id:string;name:string}|null; createdAt:string; archivedAt?:string|null; };
 type ListRes = { success:boolean; data: Contact[]; meta?:{total:number} };
 const empty = { firstName:'', lastName:'', email:'', phone:'', jobTitle:'', companyId:'', notes:'' };
@@ -9,7 +9,7 @@ export default function ContactsPage() {
   const [items,setItems]=useState<Contact[]>([]); const [search,setSearch]=useState(''); const [loading,setLoading]=useState(true);
   const [error,setError]=useState(''); const [notice,setNotice]=useState(''); const [showForm,setShowForm]=useState(false);
   const [form,setForm]=useState(empty); const [editingId,setEditingId]=useState<string|null>(null);
-  const load = useCallback(async (q='') => { setLoading(true); setError(''); try { const p=new URLSearchParams(); if(q) p.set('search',q); const res=await apiFetch<ListRes>('/contacts?'+p.toString()); setItems(res.data); } catch (err) { setItems([]); setError(err instanceof Error ? err.message : 'Unable to load contacts.'); } finally { setLoading(false); } }, []);
+  const load = useCallback(async (q='') => { setLoading(true); setError(''); try { const p=new URLSearchParams(); if(q) p.set('search',q); const res=await apiFetch<ListRes>('/contacts?'+p.toString()); setItems(res.data); } catch (err) { setItems([]); if (!isUnauthorizedError(err)) setError(err instanceof Error ? err.message : 'Unable to load contacts.'); } finally { setLoading(false); } }, []);
   useEffect(()=>{ void load(search); }, [search, load]);
   function startCreate(){ setEditingId(null); setForm(empty); setShowForm(true); }
   function startEdit(c:Contact){ setEditingId(c.id); setForm({ firstName:c.firstName, lastName:c.lastName, email:c.email||'', phone:c.phone||'', jobTitle:c.jobTitle||'', companyId:c.company?.id||'', notes:'' }); setShowForm(true); }

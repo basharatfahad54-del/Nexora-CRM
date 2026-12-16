@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Target, Handshake, TrendingUp, DollarSign, Clock, CheckSquare, Plus, Activity, CalendarDays, Mail, Phone, Sparkles } from 'lucide-react';
-import { apiFetch, formatCurrency, formatDate, relativeTime, initials } from '@/lib/api';
+import { apiFetch, formatCurrency, formatDate, relativeTime, initials, isUnauthorizedError } from '@/lib/api';
 
 type Summary = { totalLeads: number; qualifiedLeads: number; convertedLeads: number; conversionRate: number; leadsByStatus: { status: string; count: number }[]; leadsBySource: { source: string; count: number }[]; activeDeals: number; pipelineValue: number; wonRevenue: number; pendingTasks: number; };
 type PipelineData = { pipeline: { id: string; name: string } | null; stages: { stageId: string; name: string; count: number; value: number; isWon: boolean; isLost: boolean }[] };
@@ -67,7 +67,7 @@ export default function DashboardPage() {
         setLive(true);
       } catch (err) {
         setLive(false);
-        setError(err instanceof Error ? err.message : 'Unable to load dashboard data.');
+        if (!isUnauthorizedError(err)) setError(err instanceof Error ? err.message : 'Unable to load dashboard data.');
       } finally { setLoading(false); }
     })();
   }, []);

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { Plus, Search, X, Handshake } from 'lucide-react';
-import { apiFetch, formatCurrency, formatDate } from '@/lib/api';
+import { apiFetch, formatCurrency, formatDate, isUnauthorizedError } from '@/lib/api';
 type Deal = { id:string; title:string; amount?:number|string|null; currencyCode?:string; status:string; expectedCloseDate?:string|null; company?:{name:string}|null; stage?:{name:string}|null; pipeline?:{name:string}|null };
 type ListRes = { success:boolean; data: Deal[] };
 const empty = { title:'', amount:'', currencyCode:'USD', status:'OPEN', expectedCloseDate:'', pipelineId:'', stageId:'' };
@@ -10,7 +10,7 @@ export default function DealsPage(){
   const [items,setItems]=useState<Deal[]>([]); const [loading,setLoading]=useState(true); const [q,setQ]=useState(''); const [error,setError]=useState(''); const [notice,setNotice]=useState('');
   const [show,setShow]=useState(false); const [form,setForm]=useState(empty);
   const [pipelines,setPipelines]=useState<any[]>([]);
-  async function load(){ setLoading(true); setError(''); try { const [d,p]=await Promise.all([apiFetch<ListRes>('/deals'), apiFetch<any>('/deals/pipelines').catch(()=>({data:[]}))]); setItems(d.data||[]); setPipelines((p as any).data||[]); } catch (err) { setItems([]); setError(err instanceof Error ? err.message : 'Unable to load deals.'); } finally { setLoading(false); } }
+  async function load(){ setLoading(true); setError(''); try { const [d,p]=await Promise.all([apiFetch<ListRes>('/deals'), apiFetch<any>('/deals/pipelines').catch(()=>({data:[]}))]); setItems(d.data||[]); setPipelines((p as any).data||[]); } catch (err) { setItems([]); if (!isUnauthorizedError(err)) setError(err instanceof Error ? err.message : 'Unable to load deals.'); } finally { setLoading(false); } }
   useEffect(()=>{ void load(); },[]);
   async function create(e:React.FormEvent){ e.preventDefault(); setError(''); try {
     const pipelineId = form.pipelineId || pipelines[0]?.id; const stageId = form.stageId || pipelines[0]?.stages?.[0]?.id;

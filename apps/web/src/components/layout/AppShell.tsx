@@ -5,11 +5,11 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   LayoutDashboard, Target, Users, Building2, Handshake, CheckSquare, BarChart3, Sparkles, Mail, Plug, UsersRound, ShieldCheck,
-  Settings, Search, Bell, HelpCircle, ChevronLeft, ChevronRight, Menu, X, Plus, LogIn, UserPlus, LogOut,
+  Settings, Search, Bell, HelpCircle, ChevronLeft, ChevronRight, Menu, X, Plus, LogIn, LogOut,
   UploadCloud, Megaphone,
 } from 'lucide-react';
 import { NAV_ITEMS } from '@/lib/config';
-import { apiFetch } from '@/lib/api';
+import { ApiError, apiFetch, AUTH_REQUIRED_EVENT } from '@/lib/api';
 
 type User = { id: string; name: string; email: string; role: string };
 const ICONS: Record<string, any> = {
@@ -27,7 +27,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [authMode, setAuthMode] = useState<'signin' | 'signup' | null>(null);
+  const [authMode, setAuthMode] = useState<'signin' | null>(null);
   const [query, setQuery] = useState('');
 
   useEffect(() => { const saved = typeof window !== 'undefined' ? localStorage.getItem('nexora.sidebar') : null; if (saved === 'collapsed') setCollapsed(true); }, []);
@@ -37,16 +37,32 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (typeof window === 'undefined') return;
     const sp = new URLSearchParams(window.location.search);
     const a = sp.get('auth');
-    if (a === 'signin' || a === 'signup') setAuthMode(a);
+    if (a === 'signin') setAuthMode('signin');
   }, [pathname]);
   useEffect(() => {
     let mounted = true;
     (async () => {
-      try { const me = await apiFetch<any>('/auth/me'); const u = me?.data?.user || me?.data; if (mounted && u?.id) setUser(u as User); }
-      catch { /* dashboard remains visible in local/demo mode */ }
-      finally { if (mounted) setAuthChecked(true); }
+      try {
+        const me = await apiFetch<any>('/auth/me');
+        const u = me?.data?.user || me?.data;
+        if (mounted && u?.id) setUser(u as User);
+      } catch (err) {
+        if (mounted && err instanceof ApiError && err.status === 401) {
+          setUser(null);
+          setAuthMode(prev => prev ?? 'signin');
+        }
+      } finally { if (mounted) setAuthChecked(true); }
     })();
     return () => { mounted = false; };
+  }, []);
+  useEffect(() => {
+    const onAuthRequired = () => {
+      setUser(null);
+      setAuthChecked(true);
+      setAuthMode(prev => prev ?? 'signin');
+    };
+    window.addEventListener(AUTH_REQUIRED_EVENT, onAuthRequired);
+    return () => window.removeEventListener(AUTH_REQUIRED_EVENT, onAuthRequired);
   }, []);
 
   const sections = useMemo(() => {
@@ -119,10 +135,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button className="btn-ghost h-9 w-9 p-0" onClick={() => router.push('/notifications')} aria-label="Notifications"><Bell className="h-4 w-4" /></button>
               <button className="btn-ghost hidden h-9 w-9 p-0 sm:inline-flex" onClick={() => router.push('/settings')} aria-label="Help and settings"><HelpCircle className="h-4 w-4" /></button>
               {authChecked && !user ? (
-                <div className="ml-1 flex items-center gap-2">
-                  <button className="btn-ghost" onClick={() => setAuthMode('signin')}><LogIn className="h-4 w-4" />Sign in</button>
-                  <button className="btn-primary" onClick={() => setAuthMode('signup')}><UserPlus className="h-4 w-4" />Sign up</button>
-                </div>
+                <button className="btn-primary" onClick={() => setAuthMode('signin')} title="Sign in to load live CRM data"><LogIn className="h-4 w-4" />Sign in</button>
               ) : user ? (
                 <div className="ml-1 flex items-center gap-2">
                   <button onClick={() => router.push('/profile')} className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1.5 hover:bg-white/[0.06]">
@@ -139,28 +152,34 @@ export function AppShell({ children }: { children: ReactNode }) {
           <main className="min-w-0 p-4 md:p-6">{children}</main>
         </div>
       </div>
-      {authMode && <AuthModal mode={authMode} onClose={() => setAuthMode(null)} onSuccess={(u) => { setUser(u); setAuthMode(null); router.refresh(); }} onSwitch={(m) => setAuthMode(m)} />}
+      {authMode && <AuthModal onClose={() => setAuthMode(null)} onSuccess={(u) => { setUser(u); setAuthMode(null); window.location.reload(); }} />}
     </div>
   );
 }
 
-function AuthModal({ mode, onClose, onSuccess, onSwitch }: { mode: 'signin' | 'signup'; onClose: () => void; onSuccess: (u: User) => void; onSwitch: (m: 'signin' | 'signup') => void }) {
-  const [name, setName] = useState('');
+function AuthModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (u: User) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showDemoHint, setShowDemoHint] = useState(false);
+
+  useEffect(() => {
+    setShowDemoHint(['localhost', '127.0.0.1'].includes(window.location.hostname));
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError(''); setLoading(true);
     try {
-      if (mode === 'signup') { await apiFetch('/auth/register', { method: 'POST', body: JSON.stringify({ name, email, password }) }); }
       const res = await apiFetch<any>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
       const u = res?.data?.user || res?.data;
       onSuccess(u as User);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Authentication failed';
-      setError(msg.includes('(404)') && mode === 'signup' ? 'Sign-up is managed by your administrator in this workspace. Use Sign in with a provisioned account.' : msg);
+      if (err instanceof ApiError && err.status === 401) {
+        setError('Invalid email or password.');
+      } else {
+        setError(err instanceof Error ? err.message : 'Authentication failed');
+      }
     } finally { setLoading(false); }
   }
 
@@ -171,19 +190,19 @@ function AuthModal({ mode, onClose, onSuccess, onSwitch }: { mode: 'signin' | 's
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2"><div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan/15 text-cyan ring-1 ring-cyan/30"><span className="text-[13px] font-bold">N</span></div><span className="text-[14px] font-semibold text-white">Nexora CRM</span></div>
-            <h2 className="mt-4 text-[20px] font-semibold text-white">{mode === 'signin' ? 'Sign in to your workspace' : 'Create your account'}</h2>
-            <p className="mt-1 text-[13px] text-slate-400">{mode === 'signin' ? 'Access your pipeline, customers, and tasks.' : 'Get started with your Nexora workspace.'}</p>
+            <h2 className="mt-4 text-[20px] font-semibold text-white">Sign in to your workspace</h2>
+            <p className="mt-1 text-[13px] text-slate-400">Access your live pipeline, customers, and tasks.</p>
           </div>
           <button className="btn-ghost h-8 w-8 p-0" onClick={onClose} aria-label="Close"><X className="h-4 w-4" /></button>
         </div>
         <form onSubmit={submit} className="space-y-4">
-          {mode === 'signup' && (<div><label className="label" htmlFor="auth-name">Full name</label><input id="auth-name" className="input" value={name} onChange={e => setName(e.target.value)} required placeholder="Your name" /></div>)}
-          <div><label className="label" htmlFor="auth-email">Email</label><input id="auth-email" className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} required /></div>
+          <div><label className="label" htmlFor="auth-email">Email</label><input id="auth-email" className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoFocus /></div>
           <div><label className="label" htmlFor="auth-password">Password</label><input id="auth-password" className="input" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} /></div>
           {error && <p className="rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200" role="alert">{error}</p>}
-          <button className="btn-primary w-full" disabled={loading} type="submit">{loading ? 'Please wait...' : (mode === 'signin' ? 'Sign in' : 'Create account')}</button>
+          <button className="btn-primary w-full" disabled={loading} type="submit">{loading ? 'Please wait...' : 'Sign in'}</button>
         </form>
-        <p className="mt-4 text-center text-[12px] text-slate-400">{mode === 'signin' ? (<>No account? <button className="text-cyan hover:underline" onClick={() => onSwitch('signup')}>Sign up</button></>) : (<>Already have an account? <button className="text-cyan hover:underline" onClick={() => onSwitch('signin')}>Sign in</button></>)}</p>
+        {showDemoHint ? <p className="mt-3 text-center text-[11px] text-slate-500">Local demo: admin@nexora.local / Admin@12345</p> : null}
+        <p className="mt-3 text-center text-[12px] text-slate-400">Accounts are provisioned by your workspace administrator.</p>
       </div>
     </div>
   );

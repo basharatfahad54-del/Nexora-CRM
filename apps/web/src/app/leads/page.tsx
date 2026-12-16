@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Plus, Search, Pencil, Archive, RotateCcw, X } from 'lucide-react';
-import { apiFetch, relativeTime, initials } from '@/lib/api';
+import { apiFetch, relativeTime, initials, isUnauthorizedError } from '@/lib/api';
 
 type Lead = { id: string; name: string; email?: string|null; phone?: string|null; companyName?: string|null; source?: string|null; status?: string|null; priority?: string|null; company?: {id:string;name:string}|null; notes?: string|null; createdAt:string; archivedAt?: string|null; };
 type ListRes = { success:boolean; data: Lead[]; meta?: { total:number } };
@@ -41,7 +41,7 @@ export default function LeadsPage() {
       setLeads(res.data);
     } catch (err) {
       setLeads([]);
-      setError(err instanceof Error ? err.message : 'Unable to load leads.');
+      if (!isUnauthorizedError(err)) setError(err instanceof Error ? err.message : 'Unable to load leads.');
     } finally { setLoading(false); }
   }, []);
 

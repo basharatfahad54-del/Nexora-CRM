@@ -21,6 +21,8 @@
   - Nexora design tokens and typography scale.
   - Login page wired to real API endpoint.
   - Dashboard shell that authenticates against `/auth/me`.
+  - Shared 401 handling: protected pages show `Sign in to view live data.` and open the real sign-in dialog; successful sign-in reloads the page so all API-backed views refetch with the session cookie.
+  - Cross-platform root `npm run dev` script starts API and web together (Windows-safe).
   - Production build verified.
 - [x] CI workflow added (`.github/workflows/ci.yml`).
 - [x] Jest tests added (auth service + health controller + companies + contacts).
@@ -104,6 +106,7 @@
 | Authenticated smoke test (2026-12-16) | Passed: email status/recipients/generation, campaign create/approve, CSV upload/validation/execution, invalid unsubscribe token, unsigned webhook |
 | Campaign send without provider key | Correctly blocked with 503 and an actionable configuration message; no fake success |
 | `demo_company_leads.csv` import (2026-12-16) | Passed: 30/30 rows detected and validated; 30 companies and 30 associated leads created and verified through the API |
+| Local unauthorized UX fix (2026-12-16) | Verified API returns `401 Unauthorized` without a session cookie; web client maps that to a sign-in prompt and opens the auth dialog instead of printing the raw message |
 
 ## Credentials / External Dependencies
 - Local Postgres 16 running (confirmed port 5432 listener).
