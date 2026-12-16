@@ -39,10 +39,13 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, swaggerConfig);
   SwaggerModule.setup('api/docs', app, document);
 
-  const port = config.get<number>('API_PORT', 4000);
+  const port = Number(config.get<string>('PORT') || config.get<string>('API_PORT', '4000'));
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error('PORT or API_PORT must be a valid TCP port.');
+  }
   await app.listen(port);
-  console.log(`Nexora API running on http://localhost:${port}`);
-  console.log(`Swagger docs: http://localhost:${port}/api/docs`);
+  console.log(`Nexora API listening on port ${port}`);
+  console.log('Swagger docs: /api/docs');
 }
 
 bootstrap();

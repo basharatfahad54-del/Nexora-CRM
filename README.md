@@ -249,10 +249,11 @@ Verified locally on 2026-12-16:
 The intended frontend deployment is Vercel, frontend-only:
 
 1. Set the Vercel project root directory to `apps/web`. `apps/web/vercel.json` uses the Next.js preset with `npm run build` and output `.next`; it does not build the NestJS API.
-2. Set `NEXT_PUBLIC_API_BASE_URL` to the public API `/v1` URL. It defaults to `http://localhost:4000/v1` for local development.
-3. Set `NEXT_PUBLIC_APP_URL` to the custom domain after it is assigned.
-4. On the API server, set `APP_URL` to the same custom domain so unsubscribe links resolve on the public frontend.
-5. Configure `EMAIL_PROVIDER`, the matching provider key, `EMAIL_FROM`, `EMAIL_UNSUBSCRIBE_SECRET`, and optionally `RESEND_WEBHOOK_SECRET` and `EMAIL_RATE_LIMIT_PER_MINUTE`. Never put provider keys in `NEXT_PUBLIC_*` frontend variables.
+2. Deploy the NestJS API separately. To keep cookie authentication same-origin, set Vercel's server-side `API_PROXY_TARGET` to the API's public `/v1` URL and `NEXT_PUBLIC_API_BASE_URL` to `/_backend/v1`. The rewrite in `apps/web/next.config.mjs` forwards those requests to the API. The frontend's localhost API fallback is development-only; production builds show an explicit configuration error if the URL is missing or points to localhost.
+3. Configure the API host with a valid PostgreSQL `DATABASE_URL` (not a Neon CLI command), `AUTH_SECRET`, and `CORS_ORIGIN` set to the frontend's exact origin.
+4. Set `NEXT_PUBLIC_APP_URL` to the custom domain after it is assigned.
+5. On the API server, set `APP_URL` to the same custom domain so unsubscribe links resolve on the public frontend.
+6. Configure `EMAIL_PROVIDER`, the matching provider key, `EMAIL_FROM`, `EMAIL_UNSUBSCRIBE_SECRET`, and optionally `RESEND_WEBHOOK_SECRET` and `EMAIL_RATE_LIMIT_PER_MINUTE`. Never put provider keys in `NEXT_PUBLIC_*` frontend variables.
 
 Deployment is not yet claimed: GitHub push and Vercel login/deploy were blocked by outbound network timeouts in the verification environment, and the custom domain and final public API URL were not provided.
 

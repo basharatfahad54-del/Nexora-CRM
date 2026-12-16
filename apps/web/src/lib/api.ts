@@ -9,9 +9,19 @@ export class ApiError extends Error {
   }
 }
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:4000/v1';
+const configuredApiBase = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+const isLocalApiBase = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(configuredApiBase || '');
+
+export const API_BASE =
+  configuredApiBase && !(process.env.NODE_ENV === 'production' && isLocalApiBase)
+    ? configuredApiBase
+    : process.env.NODE_ENV === 'development'
+      ? 'http://localhost:4000/v1'
+      : '';
 export const AUTH_REQUIRED_EVENT = 'nexora:auth-required';
 const AUTH_REQUIRED_MESSAGE = 'Sign in to view live data.';
+const API_NOT_CONFIGURED_MESSAGE =
+  'Backend API URL is not configured. Set NEXT_PUBLIC_API_BASE_URL to your deployed API URL ending in /v1.';
 
 const AUTH_ENDPOINTS = new Set(['/auth/login', '/auth/register']);
 
@@ -25,6 +35,8 @@ export function isUnauthorizedError(err: unknown): boolean {
 }
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!API_BASE) throw new Error(API_NOT_CONFIGURED_MESSAGE);
+
   const isFormData = typeof FormData !== 'undefined' && init?.body instanceof FormData;
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
