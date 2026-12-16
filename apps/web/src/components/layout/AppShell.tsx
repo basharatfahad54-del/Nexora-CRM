@@ -12,6 +12,7 @@ import { NAV_ITEMS } from '@/lib/config';
 import { ApiError, apiFetch, AUTH_REQUIRED_EVENT } from '@/lib/api';
 
 type User = { id: string; name: string; email: string; role: string };
+type AuthMode = 'signin' | 'signup';
 const ICONS: Record<string, any> = {
   overview: LayoutDashboard, leads: Target, contacts: Users, companies: Building2, deals: Handshake,
   tasks: CheckSquare, reports: BarChart3,
@@ -27,7 +28,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
-  const [authMode, setAuthMode] = useState<'signin' | null>(null);
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
   const [query, setQuery] = useState('');
 
   useEffect(() => { const saved = typeof window !== 'undefined' ? localStorage.getItem('nexora.sidebar') : null; if (saved === 'collapsed') setCollapsed(true); }, []);
@@ -37,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (typeof window === 'undefined') return;
     const sp = new URLSearchParams(window.location.search);
     const a = sp.get('auth');
-    if (a === 'signin') setAuthMode('signin');
+    if (a === 'signin' || a === 'signup') setAuthMode(a);
   }, [pathname]);
   useEffect(() => {
     let mounted = true;
@@ -150,12 +151,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           <main className="min-w-0 p-4 md:p-6">{children}</main>
         </div>
       </div>
-      {authMode && <AuthModal onClose={() => setAuthMode(null)} onSuccess={(u) => { setUser(u); setAuthMode(null); window.location.reload(); }} />}
+      {authMode && <AuthModal mode={authMode} onModeChange={setAuthMode} onClose={() => setAuthMode(null)} onSuccess={(u) => { setUser(u); setAuthMode(null); window.location.reload(); }} />}
     </div>
   );
 }
 
-function AuthModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (u: User) => void }) {
+function AuthModal({ mode, onModeChange, onClose, onSuccess }: {
+  mode: AuthMode;
+  onModeChange: (mode: AuthMode) => void;
+  onClose: () => void;
+  onSuccess: (u: User) => void;
+}) {
+  const isSignup = mode === 'signup';
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -169,7 +177,11 @@ function AuthModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (u:
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setError(''); setLoading(true);
     try {
-      const res = await apiFetch<any>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) });
+      const payload = isSignup ? { name, email, password } : { email, password };
+      const res = await apiFetch<any>(isSignup ? '/auth/register' : '/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
       const u = res?.data?.user || res?.data;
       onSuccess(u as User);
     } catch (err) {
@@ -188,19 +200,35 @@ function AuthModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: (u:
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2"><div className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan/15 text-cyan ring-1 ring-cyan/30"><span className="text-[13px] font-bold">N</span></div><span className="text-[14px] font-semibold text-white">Nexora CRM</span></div>
-            <h2 className="mt-4 text-[20px] font-semibold text-white">Sign in to your workspace</h2>
-            <p className="mt-1 text-[13px] text-slate-400">Access your live pipeline, customers, and tasks.</p>
+            <h2 className="mt-4 text-[20px] font-semibold text-white">{isSignup ? 'Create your account' : 'Sign in to your workspace'}</h2>
+            <p className="mt-1 text-[13px] text-slate-400">{isSignup ? 'Create an account to start managing your CRM.' : 'Access your live pipeline, customers, and tasks.'}</p>
           </div>
           <button className="btn-ghost h-8 w-8 p-0" onClick={onClose} aria-label="Close"><X className="h-4 w-4" /></button>
         </div>
         <form onSubmit={submit} className="space-y-4">
-          <div><label className="label" htmlFor="auth-email">Email</label><input id="auth-email" className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoFocus /></div>
-          <div><label className="label" htmlFor="auth-password">Password</label><input id="auth-password" className="input" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} /></div>
+          {isSignup && <div><label className="label" htmlFor="auth-name">Name</label><input id="auth-name" className="input" type="text" value={name} onChange={e => setName(e.target.value)} required minLength={2} maxLength={100} autoFocus /></div>}
+          <div><label className="label" htmlFor="auth-email">Email</label><input id="auth-email" className="input" type="email" value={email} onChange={e => setEmail(e.target.value)} required autoFocus={!isSignup} /></div>
+          <div><label className="label" htmlFor="auth-password">Password</label><input id="auth-password" className="input" type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={isSignup ? 12 : 8} maxLength={72} /></div>
           {error && <p className="rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200" role="alert">{error}</p>}
-          <button className="btn-primary w-full" disabled={loading} type="submit">{loading ? 'Please wait...' : 'Sign in'}</button>
+          <button className="btn-primary w-full" disabled={loading} type="submit">{loading ? 'Please wait...' : isSignup ? 'Create account' : 'Sign in'}</button>
         </form>
-        {showDemoHint ? <p className="mt-3 text-center text-[11px] text-slate-500">Local demo: admin@nexora.local / Admin@12345</p> : null}
-        <p className="mt-3 text-center text-[12px] text-slate-400">Accounts are provisioned by your workspace administrator.</p>
+        {showDemoHint && !isSignup ? <p className="mt-3 text-center text-[11px] text-slate-500">Local demo: admin@nexora.local / Admin@12345</p> : null}
+        {isSignup ? (
+          <p className="mt-3 text-center text-[12px] text-slate-400">New accounts start with Sales Representative access.</p>
+        ) : null}
+        <p className="mt-3 text-center text-[12px] text-slate-400">
+          {isSignup ? 'Already have an account?' : 'New to Nexora CRM?'}{' '}
+          <button
+            type="button"
+            className="font-medium text-cyan-200 hover:text-cyan-100"
+            onClick={() => {
+              setError('');
+              onModeChange(isSignup ? 'signin' : 'signup');
+            }}
+          >
+            {isSignup ? 'Sign in' : 'Sign up'}
+          </button>
+        </p>
       </div>
     </div>
   );

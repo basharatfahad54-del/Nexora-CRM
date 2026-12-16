@@ -15,10 +15,12 @@
 ## 2. Authentication
 
 ### Implemented mechanism
+- `POST /auth/register` creates an account with the least-privileged `SALES_REP` role and signs the user in.
 - `POST /auth/login` verifies credentials and sets the httpOnly `nexora_access` cookie.
 - `POST /auth/logout` clears the cookie.
 - `GET /auth/me` returns the current user profile.
 - Protected endpoints require a valid session cookie.
+- Login and registration are rate-limited; registration validates names, email addresses, and 12-72 byte passwords. New accounts are not email-verified and receive only Sales Representative permissions.
 
 ### Auth-related cookies (planned)
 - Refresh token cookie (if used)
@@ -117,19 +119,22 @@ Implemented scope rule (single-workspace MVP):
 ## 9. Rate Limiting
 
 Implemented:
+- Auth login/registration: up to 60 requests per IP and 8 per normalized email per 15 minutes, tracked per API process.
 - Email queue: `EMAIL_RATE_LIMIT_PER_MINUTE` (default 20) limits provider requests per API process for individual sends, campaigns, and retries.
 
 Planned rate limits (tunable):
-- Auth endpoints: strict (e.g., 5-10/min/IP)
 - Password reset: strict
 - AI endpoints: per-user/workspace limits
 - General API: standard workspace/user limit
+
+The authentication limiter is in-memory and resets on process restart; deployments with multiple API replicas should use a shared rate-limit store.
 
 ## 10. Endpoint Catalog
 
 ### 10.1 Authentication (Implemented)
 | Method | Path | Description | Permission | Status |
 |---|---|---|---|---|
+| POST | `/auth/register` | Create a Sales Representative account and start a session | Public; new accounts cannot choose a role | Implemented |
 | POST | `/auth/login` | Sign in with email/password | Public | Implemented |
 | POST | `/auth/logout` | Sign out and clear session | Authenticated | Implemented |
 | GET | `/auth/me` | Get current user profile | Authenticated | Implemented |

@@ -146,9 +146,11 @@ npm run dev
 
 `npm run dev` starts the API and frontend as child processes and stops both together with Ctrl+C. On Windows, the previous shell `&` form started the API first and blocked the web app, so use the combined script. You can still start services separately with `npm run dev:api` and `npm run dev:web` in separate terminals.
 
-The API listens on `http://localhost:4000/v1`; Swagger is at `http://localhost:4000/api/docs`. The web app runs at `http://localhost:3000`. Open `http://localhost:3000` and sign in with a seeded account; protected pages automatically open the sign-in dialog when the API returns 401.
+The API listens on `http://localhost:4000/v1`; Swagger is at `http://localhost:4000/api/docs`. The web app runs at `http://localhost:3000`. Open `http://localhost:3000` and sign in with a seeded account or create a Sales Representative account. Unauthenticated API responses do not force a sign-in modal; use the header's Sign in button to open it.
 
 The development seed creates synthetic, repeatable companies, contacts, leads, deals, tasks, and activities so the dashboard charts and Customer 360 pages have data. Seeded leads and contacts have explicit marketing consent for local email workflow testing. Demo credentials are `admin@nexora.local / Admin@12345` and `rep@nexora.local / Admin@12345`; use them only in a local development database. The seed refuses to run when `NODE_ENV=production`.
+
+The repository-root `demo_company_leads.csv` contains 30 synthetic rows and is not loaded automatically. To import it, sign in or create an account, open **Smart Import**, upload the CSV, choose **Leads**, review the field mapping and duplicate report, then execute the import.
 
 ## Environment Configuration
 
@@ -238,7 +240,7 @@ Verified locally on 2026-12-16:
 
 - `npm run typecheck` — passed for API and web.
 - `npm run build` — passed; Next.js generated 29 routes.
-- `npm run test --workspace=@nexora/api` — 9 suites / 32 tests passed.
+- `npm run test --workspace=@nexora/api` — 10 suites / 35 tests passed.
 - `npx prisma migrate status` (from `apps/api`) — database schema up to date.
 - `npm run prisma:seed` — 10 companies, 15 contacts, 10 leads, 12 deals, 12 tasks, 7 activities.
 - Authenticated API smoke test — health, email status/recipients/generation, campaign create/approve, CSV upload/preview/execute, invalid unsubscribe token, and unsigned webhook behaved as designed.
